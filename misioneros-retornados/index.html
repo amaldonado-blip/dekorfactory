@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fortalecidos para el Futuro - CRM Misioneros Retornados</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+*{box-sizing:border-box;}
+body{font-family:Arial,sans-serif;background:#111;color:#eee;font-size:14px;margin:0;}
+a{color:#4a9eff;}
+.hidden{display:none !important;}
+.wrap{max-width:1180px;margin:0 auto;padding:16px;}
+header.topbar{background:#1a1a1a;border-bottom:1px solid #333;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;}
+header.topbar h1{font-size:17px;margin:0;color:#f5a623;}
+header.topbar .sub{color:#888;font-size:12px;margin-top:2px;}
+.btn{background:#333;color:#eee;border:1px solid #444;border-radius:6px;padding:7px 12px;cursor:pointer;font-size:13px;}
+.btn:hover{background:#3d3d3d;}
+.btn.primary{background:#f5a623;border-color:#f5a623;color:#111;font-weight:bold;}
+.btn.primary:hover{background:#ffb84d;}
+.btn.green{background:#5cb85c;border-color:#5cb85c;color:#111;font-weight:bold;}
+.btn.red{background:#e8563a;border-color:#e8563a;color:#fff;}
+.btn.small{padding:4px 9px;font-size:12px;}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+.tabs{display:flex;gap:6px;margin:16px 0;border-bottom:1px solid #333;padding-bottom:0;flex-wrap:wrap;}
+.tab{padding:9px 16px;cursor:pointer;color:#999;border-bottom:2px solid transparent;font-size:13px;}
+.tab.active{color:#f5a623;border-bottom:2px solid #f5a623;font-weight:bold;}
+.card{background:#1a1a1a;border:1px solid #333;border-radius:8px;padding:16px;margin-bottom:14px;}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px;}
+.kpi{background:#1a1a1a;border:1px solid #333;border-radius:8px;padding:14px;}
+.kpi .num{font-size:26px;font-weight:bold;color:#f5a623;}
+.kpi .lbl{color:#999;font-size:12px;margin-top:4px;}
+.lbl{color:#999;font-size:11px;text-transform:uppercase;margin-bottom:3px;}
+table{width:100%;border-collapse:collapse;}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #2a2a2a;font-size:13px;}
+th{color:#999;font-size:11px;text-transform:uppercase;}
+tr.row-click{cursor:pointer;}
+tr.row-click:hover{background:#222;}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:bold;}
+.badge.activo{background:#1e3a1e;color:#5cb85c;}
+.badge.pausado{background:#3a321e;color:#f5a623;}
+.badge.graduado{background:#1e2e3a;color:#4a9eff;}
+.badge.inactivo{background:#3a1e1e;color:#e8563a;}
+.badge.pendiente{background:#3a321e;color:#f5a623;}
+.badge.en_progreso{background:#1e2e3a;color:#4a9eff;}
+.badge.cumplida{background:#1e3a1e;color:#5cb85c;}
+input,select,textarea{background:#0d0d0d;border:1px solid #444;color:#eee;border-radius:5px;padding:7px 9px;font-size:13px;width:100%;font-family:Arial,sans-serif;}
+textarea{resize:vertical;}
+.field{margin-bottom:10px;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+@media(max-width:900px){.grid4{grid-template-columns:1fr 1fr;}}
+@media(max-width:560px){.grid2,.grid4{grid-template-columns:1fr;}}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;overflow:auto;z-index:50;padding:30px 12px;}
+.modal{background:#1a1a1a;border:1px solid #333;border-radius:8px;width:100%;max-width:520px;padding:20px;}
+.modal h3{margin-top:0;color:#f5a623;}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;}
+.progress-bar{background:#0d0d0d;border-radius:6px;height:8px;overflow:hidden;margin:6px 0;}
+.progress-bar > div{background:#5cb85c;height:100%;}
+.area-col h4{margin:0 0 8px;font-size:13px;color:#f5a623;text-transform:uppercase;}
+.meta-card{background:#0d0d0d;border:1px solid #2a2a2a;border-radius:6px;padding:10px;margin-bottom:8px;}
+.meta-card .titulo{font-weight:bold;font-size:13px;}
+.meta-card .desc{color:#999;font-size:12px;margin:4px 0;}
+.meta-card .row-actions{display:flex;gap:6px;margin-top:6px;}
+.mes-item{border:1px solid #2a2a2a;border-radius:6px;padding:10px 12px;margin-bottom:8px;display:flex;gap:12px;align-items:flex-start;}
+.mes-item.completado{border-color:#2e5c2e;background:#132013;}
+.mes-item.actual{border-color:#f5a623;}
+.mes-item ul{margin:4px 0 0;padding-left:18px;color:#bbb;font-size:12px;}
+.back-link{color:#4a9eff;cursor:pointer;font-size:13px;margin-bottom:10px;display:inline-block;}
+.setup-box{max-width:520px;margin:60px auto;background:#1a1a1a;border:1px solid #333;border-radius:8px;padding:24px;}
+.setup-box h2{color:#f5a623;margin-top:0;}
+.setup-box p{color:#999;font-size:13px;line-height:1.5;}
+.toast{position:fixed;bottom:20px;right:20px;background:#222;border:1px solid #444;border-radius:6px;padding:10px 16px;z-index:100;font-size:13px;}
+.muted{color:#888;font-size:12px;}
+.checklist label{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div>
+    <h1>Fortalecidos para el Futuro</h1>
+    <div class="sub">CRM de mentoria para misioneros retornados</div>
+  </div>
+  <button class="btn" onclick="openConfig()">Conexion</button>
+</header>
+
+<div class="wrap">
+
+  <div id="setupScreen" class="setup-box hidden">
+    <h2>Conectar con Supabase</h2>
+    <p>1. Crea un proyecto en supabase.com.<br>
+       2. Ejecuta <b>schema.sql</b> (incluido en esta carpeta) en el SQL Editor.<br>
+       3. Copia la URL del proyecto y la anon key desde Settings &gt; API y pegalas aqui.</p>
+    <div class="field"><div class="lbl">Project URL</div><input id="cfgUrl" placeholder="https://xxxx.supabase.co"></div>
+    <div class="field"><div class="lbl">Anon Key</div><input id="cfgKey" placeholder="eyJhbGciOi..."></div>
+    <button class="btn primary" onclick="saveConfig()">Conectar</button>
+  </div>
+
+  <div id="app" class="hidden">
+    <div class="tabs">
+      <div class="tab" data-tab="dashboard" onclick="setTab('dashboard')">Dashboard</div>
+      <div class="tab" data-tab="misioneros" onclick="setTab('misioneros')">Misioneros</div>
+      <div class="tab" data-tab="padrinos" onclick="setTab('padrinos')">Padrinos</div>
+    </div>
+
+    <div id="view-dashboard"></div>
+    <div id="view-misioneros" class="hidden"></div>
+    <div id="view-padrinos" class="hidden"></div>
+    <div id="view-detalle" class="hidden"></div>
+  </div>
+
+</div>
+
+<div id="modalRoot"></div>
+<div id="toastRoot"></div>
+
+<script>
+// ---------- estado global ----------
+let sb = null;
+const ST = { padrinos:[], misioneros:[], curriculo:[], detalleId:null, detalleTab:'metas' };
+const AREAS = [
+  {key:'espiritual', label:'Espiritual'},
+  {key:'academico', label:'Academico'},
+  {key:'profesional', label:'Profesional'},
+  {key:'personal', label:'Personal'}
+];
+
+// ---------- config / conexion ----------
+function loadConfig(){ try{ return JSON.parse(localStorage.getItem('crm_mr_config')||'null'); }catch(e){ return null; } }
+function openConfig(){
+  const c = loadConfig()||{};
+  document.getElementById('cfgUrl').value = c.url||'';
+  document.getElementById('cfgKey').value = c.key||'';
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('setupScreen').classList.remove('hidden');
+}
+function saveConfig(){
+  const url = document.getElementById('cfgUrl').value.trim();
+  const key = document.getElementById('cfgKey').value.trim();
+  if(!url || !key){ toast('Completa URL y Anon Key','#e8563a'); return; }
+  localStorage.setItem('crm_mr_config', JSON.stringify({url,key}));
+  boot();
+}
+function toast(msg,color){
+  const t=document.createElement('div');
+  t.className='toast'; t.style.borderColor=color||'#444'; t.textContent=msg;
+  document.getElementById('toastRoot').appendChild(t);
+  setTimeout(()=>t.remove(),3200);
+}
+
+async function boot(){
+  const c = loadConfig();
+  if(!c){ openConfig(); return; }
+  sb = supabase.createClient(c.url, c.key);
+  document.getElementById('setupScreen').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  await loadAll();
+  setTab('dashboard');
+}
+
+async function loadAll(){
+  const [p, m, c] = await Promise.all([
+    sb.from('padrinos').select('*').order('nombre'),
+    sb.from('misioneros').select('*').order('creado_en',{ascending:false}),
+    sb.from('curriculo_meses').select('*').order('mes')
+  ]);
+  if(p.error) toast('Error cargando padrinos: '+p.error.message,'#e8563a'); else ST.padrinos = p.data;
+  if(m.error) toast('Error cargando misioneros: '+m.error.message,'#e8563a'); else ST.misioneros = m.data;
+  if(c.error) toast('Error cargando curriculo: '+c.error.message,'#e8563a'); else ST.curriculo = c.data;
+}
+
+// ---------- utilidades ----------
+function pad2(n){ return n<10?'0'+n:''+n; }
+function fmtDate(d){ if(!d) return '-'; const dt=new Date(d+'T00:00:00'); return pad2(dt.getDate())+'/'+pad2(dt.getMonth()+1)+'/'+dt.getFullYear(); }
+function padrinoNombre(id){ const p=ST.padrinos.find(x=>x.id===id); return p?p.nombre:'Sin asignar'; }
+function mesActual(fechaInicio){
+  if(!fechaInicio) return 1;
+  const ini = new Date(fechaInicio+'T00:00:00'); const hoy = new Date();
+  let meses = (hoy.getFullYear()-ini.getFullYear())*12 + (hoy.getMonth()-ini.getMonth()) + 1;
+  if(hoy.getDate() < ini.getDate()) meses -= 1;
+  if(meses<1) meses=1; if(meses>12) meses=12;
+  return meses;
+}
+function esc(s){ return (s==null?'':String(s)).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// ---------- tabs ----------
+function setTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.tab===name));
+  ['dashboard','misioneros','padrinos','detalle'].forEach(v=>{
+    document.getElementById('view-'+v).classList.toggle('hidden', v!==name);
+  });
+  if(name==='dashboard') renderDashboard();
+  if(name==='misioneros') renderMisioneros();
+  if(name==='padrinos') renderPadrinos();
+}
+
+// ---------- modal generico ----------
+function closeModal(){ document.getElementById('modalRoot').innerHTML=''; }
+function openModal(html){ document.getElementById('modalRoot').innerHTML =
+  '<div class="overlay" onclick="if(event.target===this) closeModal()"><div class="modal">'+html+'</div></div>'; }
+
+// =====================================================================
+// DASHBOARD
+// =====================================================================
+async function renderDashboard(){
+  const el = document.getElementById('view-dashboard');
+  const total = ST.misioneros.length;
+  const activos = ST.misioneros.filter(m=>m.estado==='activo').length;
+  const graduados = ST.misioneros.filter(m=>m.estado==='graduado').length;
+  const sinPadrino = ST.misioneros.filter(m=>!m.padrino_id).length;
+  const proximosGraduar = ST.misioneros.filter(m=>m.estado==='activo' && mesActual(m.fecha_inicio_programa)>=12).length;
+
+  el.innerHTML = '<div class="kpi-grid">'+
+    kpi(total,'Misioneros registrados')+
+    kpi(activos,'Activos en el programa')+
+    kpi(graduados,'Graduados')+
+    kpi(sinPadrino,'Sin padrino asignado')+
+    kpi(proximosGraduar,'Proximos a graduarse (mes 12)')+
+    '</div>'+
+    '<div class="card"><div class="lbl">Metas cumplidas por area</div><div id="dashAreas"></div></div>'+
+    '<div class="card"><div class="lbl">Indicadores de resultado esperado</div><div id="dashIndicadores"></div></div>';
+
+  const areaEl = document.getElementById('dashAreas');
+  const { data: metas } = await sb.from('metas').select('area,estado');
+  const rows = AREAS.map(a=>{
+    const enArea = (metas||[]).filter(x=>x.area===a.key);
+    const cumplidas = enArea.filter(x=>x.estado==='cumplida').length;
+    const pct = enArea.length? Math.round(cumplidas/enArea.length*100) : 0;
+    return '<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:12px"><span>'+a.label+'</span><span class="muted">'+cumplidas+'/'+enArea.length+' metas ('+pct+'%)</span></div>'+
+      '<div class="progress-bar"><div style="width:'+pct+'%"></div></div></div>';
+  }).join('');
+  areaEl.innerHTML = rows || '<div class="muted">Sin metas registradas todavia.</div>';
+
+  const indEl = document.getElementById('dashIndicadores');
+  const inst = ST.misioneros.filter(m=>m.inscrito_instituto).length;
+  const hv = ST.misioneros.filter(m=>m.hoja_vida_lista).length;
+  const emp = ST.misioneros.filter(m=>m.empleo_conseguido).length;
+  indEl.innerHTML = '<div class="grid4">'+
+    kpiSmall(inst+'/'+total,'Inscritos en Instituto')+
+    kpiSmall(hv+'/'+total,'Hoja de vida lista')+
+    kpiSmall(emp+'/'+total,'Empleo conseguido')+
+    kpiSmall(graduados+'/'+total,'Graduados del programa')+
+    '</div>';
+}
+function kpi(num,label){ return '<div class="kpi"><div class="num">'+num+'</div><div class="lbl">'+label+'</div></div>'; }
+function kpiSmall(num,label){ return '<div class="kpi"><div class="num" style="font-size:20px">'+num+'</div><div class="lbl">'+label+'</div></div>'; }
+
+// =====================================================================
+// MISIONEROS (lista)
+// =====================================================================
+function renderMisioneros(){
+  const el = document.getElementById('view-misioneros');
+  el.innerHTML = '<div style="display:flex;justify-content:flex-end;margin-bottom:10px">'+
+    '<button class="btn primary" onclick="formMisionero()">+ Nuevo misionero</button></div>'+
+    '<div class="card"><table><thead><tr><th>Nombre</th><th>Padrino</th><th>Regreso</th><th>Mes programa</th><th>Estado</th></tr></thead>'+
+    '<tbody>'+ ST.misioneros.map(m=>
+      '<tr class="row-click" onclick="openDetalle(\''+m.id+'\')">'+
+      '<td>'+esc(m.nombre)+'</td>'+
+      '<td>'+esc(padrinoNombre(m.padrino_id))+'</td>'+
+      '<td>'+fmtDate(m.fecha_regreso)+'</td>'+
+      '<td>'+mesActual(m.fecha_inicio_programa)+' / 12</td>'+
+      '<td><span class="badge '+m.estado+'">'+m.estado+'</span></td>'+
+      '</tr>').join('') +
+    '</tbody></table>'+ (ST.misioneros.length? '' : '<div class="muted" style="padding:10px 0">No hay misioneros registrados.</div>') +
+    '</div>';
+}
+
+function formMisionero(id){
+  const m = id ? ST.misioneros.find(x=>x.id===id) : null;
+  const padrinoOpts = '<option value="">Sin asignar</option>' + ST.padrinos.map(p=>
+    '<option value="'+p.id+'" '+(m&&m.padrino_id===p.id?'selected':'')+'>'+esc(p.nombre)+'</option>').join('');
+  openModal(
+    '<h3>'+(m?'Editar':'Nuevo')+' misionero</h3>'+
+    '<div class="field"><div class="lbl">Nombre</div><input id="mNombre" value="'+esc(m?m.nombre:'')+'"></div>'+
+    '<div class="grid2">'+
+      '<div class="field"><div class="lbl">Telefono</div><input id="mTel" value="'+esc(m?m.telefono:'')+'"></div>'+
+      '<div class="field"><div class="lbl">Email</div><input id="mEmail" value="'+esc(m?m.email:'')+'"></div>'+
+    '</div>'+
+    '<div class="field"><div class="lbl">Mision donde sirvio</div><input id="mMision" value="'+esc(m?m.mision:'')+'"></div>'+
+    '<div class="grid2">'+
+      '<div class="field"><div class="lbl">Barrio</div><input id="mBarrio" value="'+esc(m?m.barrio:'')+'"></div>'+
+      '<div class="field"><div class="lbl">Estaca</div><input id="mEstaca" value="'+esc(m?m.estaca:'')+'"></div>'+
+    '</div>'+
+    '<div class="grid2">'+
+      '<div class="field"><div class="lbl">Fecha de regreso</div><input type="date" id="mFregreso" value="'+(m?m.fecha_regreso||'':'')+'"></div>'+
+      '<div class="field"><div class="lbl">Inicio del programa</div><input type="date" id="mFinicio" value="'+(m?m.fecha_inicio_programa:new Date().toISOString().slice(0,10))+'"></div>'+
+    '</div>'+
+    '<div class="grid2">'+
+      '<div class="field"><div class="lbl">Padrino</div><select id="mPadrino">'+padrinoOpts+'</select></div>'+
+      '<div class="field"><div class="lbl">Estado</div><select id="mEstado">'+
+        ['activo','pausado','graduado','inactivo'].map(s=>'<option value="'+s+'" '+(m&&m.estado===s?'selected':'')+'>'+s+'</option>').join('')+
+      '</select></div>'+
+    '</div>'+
+    '<div class="modal-actions">'+
+      (m?'<button class="btn red" onclick="deleteMisionero(\''+m.id+'\')">Eliminar</button>':'')+
+      '<button class="btn" onclick="closeModal()">Cancelar</button>'+
+      '<button class="btn primary" onclick="saveMisionero('+(m?"'"+m.id+"'":'null')+')">Guardar</button>'+
+    '</div>'
+  );
+}
+
+async function saveMisionero(id){
+  const payload = {
+    nombre: document.getElementById('mNombre').value.trim(),
+    telefono: document.getElementById('mTel').value.trim(),
+    email: document.getElementById('mEmail').value.trim(),
+    mision: document.getElementById('mMision').value.trim(),
+    barrio: document.getElementById('mBarrio').value.trim(),
+    estaca: document.getElementById('mEstaca').value.trim(),
+    fecha_regreso: document.getElementById('mFregreso').value || null,
+    fecha_inicio_programa: document.getElementById('mFinicio').value,
+    padrino_id: document.getElementById('mPadrino').value || null,
+    estado: document.getElementById('mEstado').value,
+    actualizado_en: new Date().toISOString()
+  };
+  if(!payload.nombre){ toast('El nombre es obligatorio','#e8563a'); return; }
+  const res = id ? await sb.from('misioneros').update(payload).eq('id',id)
+                 : await sb.from('misioneros').insert(payload);
+  if(res.error){ toast('Error: '+res.error.message,'#e8563a'); return; }
+  closeModal(); await loadAll(); renderMisioneros(); toast('Guardado','#5cb85c');
+}
+
+async function deleteMisionero(id){
+  if(!confirm('¿Eliminar este misionero y todo su historial (metas, reuniones, reportes)?')) return;
+  const res = await sb.from('misioneros').delete().eq('id',id);
+  if(res.error){ toast('Error: '+res.error.message,'#e8563a'); return; }
+  closeModal(); await loadAll(); setTab('misioneros'); toast('Eliminado','#5cb85c');
+}
+
+// =====================================================================
+// PADRINOS
+// =====================================================================
+function renderPadrinos(){
+  const el = document.getElementById('view-padrinos');
+  el.innerHTML = '<div style="display:flex;justify-content:flex-end;margin-bottom:10px">'+
+    '<button class="btn primary" onclick="formPadrino()">+ Nuevo padrino</button></div>'+
+    '<div class="card"><table><thead><tr><th>Nombre</th><th>Telefono</th><th>Perfil</th><th>Misioneros asignados</th><th></th></tr></thead><tbody>'+
+    ST.padrinos.map(p=>{
+      const asignados = ST.misioneros.filter(m=>m.padrino_id===p.id).length;
+      return '<tr><td>'+esc(p.nombre)+'</td><td>'+esc(p.telefono)+'</td><td>'+esc(p.perfil)+'</td><td>'+asignados+'</td>'+
+        '<td><button class="btn small" onclick="formPadrino(\''+p.id+'\')">Editar</button></td></tr>';
+    }).join('') +
+    '</tbody></table>'+(ST.padrinos.length?'':'<div class="muted" style="padding:10px 0">No hay padrinos registrados.</div>')+'</div>';
+}
+
+function formPadrino(id){
+  const p = id ? ST.padrinos.find(x=>x.id===id) : null;
+  openModal(
+    '<h3>'+(p?'Editar':'Nuevo')+' padrino</h3>'+
+    '<div class="field"><div class="lbl">Nombre</div><input id="pNombre" value="'+esc(p?p.nombre:'')+'"></div>'+
+    '<div class="grid2">'+
+      '<div class="field"><div class="lbl">Telefono</div><input id="pTel" value="'+esc(p?p.telefono:'')+'"></div>'+
+      '<div class="field"><div class="lbl">Email</div><input id="pEmail" value="'+esc(p?p.email:'')+'"></div>'+
+    '</div>'+
+    '<div class="field"><div class="lbl">Perfil (lider, profesional, matrimonio, exmisionero...)</div><input id="pPerfil" value="'+esc(p?p.perfil:'')+'"></div>'+
+    '<div class="modal-actions">'+
+      (p?'<button class="btn red" onclick="deletePadrino(\''+p.id+'\')">Eliminar</button>':'')+
+      '<button class="btn" onclick="closeModal()">Cancelar</button>'+
+      '<button class="btn primary" onclick="savePadrino('+(p?"'"+p.id+"'":'null')+')">Guardar</button>'+
+    '</div>'
+  );
+}
+
+async function savePadrino(id){
+  const payload = {
+    nombre: document.getElementById('pNombre').value.trim(),
+    telefono: document.getElementById('pTel').value.trim(),
+    email: document.getElementById('pEmail').value.trim(),
+    perfil: document.getElementById('pPerfil').value.trim()
+  };
+  if(!payload.nombre){ toast('El nombre es obligatorio','#e8563a'); return; }
+  const res = id ? await sb.from('padrinos').update(payload).eq('id',id)
+                 : await sb.from('padrinos').insert(payload);
+  if(res.error){ toast('Error: '+res.error.message,'#e8563a'); return; }
+  closeModal(); await loadAll(); renderPadrinos(); toast('Guardado','#5cb85c');
+}
+
+async function deletePadrino(id){
+  if(!confirm('¿Eliminar este padrino? Los misioneros asignados quedaran sin padrino.')) return;
+  const res = await sb.from('padrinos').delete().eq('id',id);
+  if(res.error){ toast('Error: '+res.error.message,'#e8563a'); return; }
+  closeModal(); await loadAll(); renderPadrinos(); toast('Eliminado','#5cb85c');
+}
+
+// =====================================================================
+// DETALLE DE MISIONERO
+// =====================================================================
+async function openDetalle(id){
+  ST.detalleId = id; ST.detalleTab='metas';
+  ['dashboard','misioneros','padrinos'].forEach(v=>document.getElementById('view-'+v).classList.add('hidden'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('view-detalle').classList.remove('hidden');
+  await renderDetalle();
+}
+
+async function renderDetalle(){
+  const m = ST.misioneros.find(x=>x.id===ST.detalleId);
+  const el = document.getElementById('view-detalle');
+  if(!m){ el.innerHTML=''; return; }
+  const mes = mesActual(m.fecha_inicio_programa);
+
+  el.innerHTML =
+    '<div class="back-link" onclick="setTab(\'misioneros\')">&larr; Volver a Misioneros</div>'+
+    '<div class="card">'+
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start">'+
+        '<div>'+
+          '<div style="font-size:18px;font-weight:bold">'+esc(m.nombre)+'</div>'+
+          '<div class="muted">Mision: '+esc(m.mision||'-')+' &middot; Padrino: '+esc(padrinoNombre(m.padrino_id))+'</div>'+
+          '<div class="muted">Regreso: '+fmtDate(m.fecha_regreso)+' &middot; Barrio: '+esc(m.barrio||'-')+' &middot; Estaca: '+esc(m.estaca||'-')+'</div>'+
+        '</div>'+
+        '<div style="text-align:right">'+
+          '<span class="badge '+m.estado+'">'+m.estado+'</span>'+
+          '<div class="muted" style="margin-top:6px">Mes '+mes+' / 12</div>'+
+          '<button class="btn small" style="margin-top:6px" onclick="formMisionero(\''+m.id+'\')">Editar datos</button>'+
+        '</div>'+
+      '</div>'+
+      '<div class="checklist" style="margin-top:14px;border-top:1px solid #333;padding-top:12px">'+
+        '<div class="lbl">Indicadores de resultado esperado</div>'+
+        checkboxRow(m,'inscrito_instituto','Inscrito en Instituto')+
+        checkboxRow(m,'hoja_vida_lista','Hoja de vida lista')+
+        checkboxRow(m,'empleo_conseguido','Empleo conseguido')+
+      '</div>'+
+    '</div>'+
+    '<div class="tabs">'+
+      subTab('metas','Metas por area')+ subTab('plan','Plan 12 meses')+ subTab('reuniones','Reuniones')+ subTab('reportes','Reportes mensuales')+
+    '</div>'+
+    '<div id="detalleBody"></div>';
+
+  await renderDetalleBody();
+}
+function subTab(key,label){ return '<div class="tab '+(ST.detalleTab===key?'active':'')+'" onclick="switchDetalleTab(\''+key+'\')">'+label+'</div>'; }
+function switchDetalleTab(key){ ST.detalleTab=key; renderDetalle(); }
+function checkboxRow(m,field,label){
+  return '<label><input type="checkbox" '+(m[field]?'checked':'')+' onchange="toggleIndicador(\''+m.id+'\',\''+field+'\',this.checked)"> '+label+'</label>';
+}
+async function toggleIndicador(id,field,val){
+  const res = await sb.from('misioneros').update({[field]:val, actualizado_en:new Date().toISOString()}).eq('id',id);
+  if(res.error){ toast('Error: '+res.error.message,'#e8563a'); return; }
+  await loadAll(); toast('Actualizado','#5cb85c');
+}
+
+async function renderDetalleBody(){
+  const body = document.getElementById('detalleBody');
+  const id = ST.detalleId;
+  if(ST.detalleTab==='metas') await renderMetasTab(body,id);
+  if(ST.detalleTab==='plan') await renderPlanTab(body,id);
+  if(ST.detalleTab==='reuniones') await renderReunionesTab(body,id);
+  if(ST.detalleTab==='reportes') await renderReportesTab(body,id);
+}
+
+// ---- Metas por area ----
+async function renderMetasTab(body,id){
+  const { data: metas, error } = await sb.from('metas').select('*').eq('misionero_id',id).order('creado_en');
+  if(error){ toast('Error: '+error.message,'#e8563a'); return; }
+  ST._metas = metas;
+  body.innerHTML = '<div class="grid4">'+ AREAS.map(a=>{
+    const enArea = metas.filter(x=>x.area===a.key);
+    return '<div class="area-col"><h4>'+a.label+'</h4>'+
+      enArea.map(g=>
+        '<div class="meta-card">'+
+          '<div class="titulo">'+esc(g.titulo)+'</div>'+
+          (g.descripcion?'<div class="desc">'+esc(g.descripcion)+'</div>':'')+
+          '<div class="progress-bar"><div style="width:'+g.progreso+'%"></div></div>'+
+          '<div style="display:flex;justify-content:space-between;align-items:center">'+
+            '<span class="badge '+g.estado+'">'+g.estado.replace('_',' ')+'</span>'+
+            '<span class="muted">'+(g.fecha_objetivo?fmtDate(g.fecha_objetivo):'')+'</span>'+
+          '</div>'+
+          '<div class="row-actions">'+
+            '<button class="btn small" onclick="formMeta(\''+id+'\',\''+a.key+'\',\''+g.id+'\')">Editar</button>'+
+            '<button class="btn small red" onclick="deleteMeta(\''+g.id+'\')">Eliminar</button>'+
+          '</div>'+
+        '</div>'
+      ).join('') +
+      '<button class="btn small" onclick="formMeta(\''+id+'\',\''+a.key+'\')">+ Meta</button>'+
+    '</div>';
+  }).join('') + '</div>';
+}
+
+function formMeta(misioneroId, area, metaId){
+  const g = metaId ? ST._metas.find(x=>x.id===metaId) : null;
+  openModal(
+    '<h3>'+(g?'Editar':'Nueva')+' meta - '+AREAS.find(a=>a.key===area).label+'</h3>'+
+    '<div class="field"><div class="lbl">Titulo</div><input id="gTitulo" value="'+esc(g?g.titulo:'')+'"></div>'+
+    '<div class="field"><div class="lbl">Descripcion</div><textarea id="gDesc" rows="2">'+esc(g?g.descripcion:'')+'</textarea></div>'+
+    '<div class="grid2">'+
+      '<div class="field"><div class="lbl">Fecha objetivo</div><input type="date" id="gFecha" value="'+(g&&g.fecha_objetivo?g.fecha_objetivo:'')+'"></div>'+
+      '<div class="field"><div class="lbl">Estado</div><select id="gEstado">'+
+        ['pendiente','en_progreso','cumplida'].map(s=>'<option value="'+s+'" '+(g&&g.estado===s?'selected':'')+'>'+s.replace('_',' ')+'</option>').join('')+
+      '</select></div>'+
+    '</div>'+
+    '<div class="field"><div class="lbl">Progreso (%)</div><input type="number" id="gProgreso" min="0" max="100" value="'+(g?g.progreso:0)+'"></div>'+
+    '<div class="modal-actions">'+
+      '<button class="btn" onclick="closeModal()">Cancelar</button>'+
+      '<button class="btn primary" onclick="saveMeta(\''+misioneroId+'\',\''+area+'\','+(g?"'"+g.id+"'":'null')+')">Guardar</button>'+
+    '</div>'
+  );
+}
+
+async function saveMeta(misioneroId, area, id){
+  const payload = {
+    misionero_id: misioneroId,
+    area: area,
+    titulo: document.getElementById('gTitulo').value.trim(),
+    descripcion: document.getElementById('gDesc').value.trim(),
+    fecha_objetivo: document.getElementById('gFecha').value || null,
+    estado: document.getElementById('gEstado').value,
+    progreso: Math.max(0,Math.min(100, parseInt(document.getElementById('gProgreso').value||'0',10))),
+    actualizado_en: new Date().toISOString()
+  };
+  if(!payload.titulo){ toast('El titulo es obligatorio','#e8563a'); return; }
+  const res = id ? await sb.from('metas').update(payload).eq('id',id) : await sb.from('metas').insert(payload);
+  if(res.error){ toast('Error: '+res.error.message,'#e8563a'); return; }
+  closeModal(); await renderDetalleBody(); await loadAll(); toast('Guardado','#5cb85c');
+}
+
+async function deleteMeta(id){
+  if(!confirm('¿Eliminar esta meta?')) return;
+  const res = await sb.from('metas').delete().eq('id',id);
+  if(res.error){ toast('Error: '+res.error.message,'#e8563a'); return; }
+  await renderDetalleBody(); await loadAll(); toast('Eliminado','#5cb85c');
+}
+
+// ---- Plan de 12 meses ----
+async function renderPlanTab(body,id){
+  const m = ST.misioneros.find(x=>x.id===id);
+  const mesAct = mesActual(m.fecha_inicio_programa);
+  const { data: progreso, error } = await sb.from('progreso_meses').select('*').eq('misionero_id',id);
+  if(error){ toast('Error: '+error.message,'#e8563a'); return; }
+  body.innerHTML = '<div class="card">'+ ST.curriculo.map(c=>{
+    const pr = (progreso||[]).find(x=>x.mes===c.mes);
+    const done = pr && pr.completado;
+    const cls = 'mes-item'+(done?' completado':'')+(c.mes===mesAct?' actual':'');
+    return '<div class="'+cls+'">'+
+      '<input type="checkbox" '+(done?'checked':'')+' onchange="toggleMes(\''+id+'\','+c.mes+',this.checked)">'+
+      '<div style="flex:1">'+
+        '<div style="font-weight:bold">Mes '+c.mes+' - '+esc(c.titulo)+(c.mes===mesAct?' <span class="badge activo">actual</span>':'')+'</div>'+
+        '<ul>'+ c.actividades.map(a=>'<li>'+esc(a)+'</li>').join('') +'</ul>'+
+        '<textarea placeholder="Notas de este mes..." onblur="saveNotaMes(\''+id+'\','+c.mes+',this.value)">'+esc(pr?pr.notas:'')+'</textarea>'+
+      '</div>'+
+    '</div>';
+  }).join('') + '</div>';
+}
+
+async function upsertProgreso(misioneroId, mes, fields){
+  const { data: existing } = await sb.from('progreso_meses').select('id').eq('misionero_id',misioneroId).eq('mes',mes).maybeSingle();
+  if(existing){
+    return sb.from('progreso_meses').update(fields).eq('id',existing.id);
+  }
+  return sb.from('progreso_meses').insert({misionero_id:misioneroId, mes, ...fields});
+}
+async function toggleMes(misioneroId, mes, val){
+  const res = await upsertProgreso(misioneroId, mes, {completado:val, completado_en: val? new Date().toISOString(): null});
+  if(res.error){ toast('Error: '+res.error.message,'#e8563a'); return; }
+  toast(val?'Mes marcado como completado':'Mes marcado como pendiente','#5cb85c');
+}
+async function saveNotaMes(misioneroId, mes, notas){
+  const res = await upsertProgreso(misioneroId, mes, {notas});
+  if(res.error){ toast('Error: '+res.error.message,'#e8563a'); return; }
+}
+
+// ---- Reuniones (bitacora) ----
+async function renderReunionesTab(body,id){
+  const { data: reuniones, error } = await sb.from('reuniones').select('*').eq('misionero_id',id).order('fecha',{ascending:false});
+  if(error){ toast('Error: '+error.message,'#e8563a'); return; }
+  ST._reuniones = reuniones;
+  body.innerHTML = '<div class="card">'+
+    '<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn primary" onclick="formReunion(\''+id+'\')">+ Registrar reunion</button></div>'+
+    '<table><thead><tr><th>Fecha</th><th>Formato</th><th>Duracion</th><th>Temas tratados</th><th></th></tr></thead><tbody>'+
+    reuniones.map(r=>'<tr><td>'+fmtDate(r.fecha)+'</td><td>'+r.formato+'</td><td>'+(r.duracion_min||'-')+' min</td><td>'+esc(r.temas)+'</td>'+
+      '<td><button class="btn small red" onclick="deleteReunion(\''+id+'\',\''+r.id+'\')">Eliminar</button></td></tr>').join('')+
+    '</tbody></table>'+(reuniones.length?'':'<div class="muted" style="padding:10px 0">Aun no hay reuniones registradas. Meta del programa: 2 al mes.</div>')+
+  '</div>';
+}
+function formReunion(misioneroId){
+  openModal(
+    '<h3>Registrar reunion</h3>'+
+    '<div class="grid2">'+
+      '<div class="field"><div class="lbl">Fecha</div><input type="date" id="rFecha" value="'+new Date().toISOString().slice(0,10)+'"></div>'+
+      '<div class="field"><div class="lbl">Formato</div><select id="rFormato"><option value="presencial">Presencial</option><option value="virtual">Virtual</option></select></div>'+
+    '</div>'+
+    '<div class="field"><div class="lbl">Duracion (minutos)</div><input type="number" id="rDuracion" value="45"></div>'+
+    '<div class="field"><div class="lbl">Temas tratados</div><textarea id="rTemas" rows="3" placeholder="De que hablaron, acuerdos, seguimiento..."></textarea></div>'+
+    '<div class="modal-actions">'+
+      '<button class="btn" onclick="closeModal()">Cancelar</button>'+
+      '<button class="btn primary" onclick="saveReunion(\''+misioneroId+'\')">Guardar</button>'+
+    '</div>'
+  );
+}
+async function saveReunion(misioneroId){
+  const payload = {
+    misionero_id: misioneroId,
+    fecha: document.getElementById('rFecha').value,
+    formato: document.getElementById('rFormato').value,
+    duracion_min: parseInt(document.getElementById('rDuracion').value||'0',10) || null,
+    temas: document.getElementById('rTemas').value.trim()
+  };
+  const res = await sb.from('reuniones').insert(payload);
+  if(res.error){ toast('Error: '+res.error.message,'#e8563a'); return; }
+  closeModal(); await renderDetalleBody(); toast('Reunion registrada','#5cb85c');
+}
+async function deleteReunion(misioneroId, id){
+  if(!confirm('¿Eliminar este registro de reunion?')) return;
+  const res = await sb.from('reuniones').delete().eq('id',id);
+  if(res.error){ toast('Error: '+res.error.message,'#e8563a'); return; }
+  await renderDetalleBody(); toast('Eliminado','#5cb85c');
+}
+
+// ---- Reportes mensuales del padrino ----
+const MESES_NOMBRE = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+async function renderReportesTab(body,id){
+  const { data: reportes, error } = await sb.from('reportes_mensuales').select('*').eq('misionero_id',id).order('anio',{ascending:false}).order('mes',{ascending:false});
+  if(error){ toast('Error: '+error.message,'#e8563a'); return; }
+  body.innerHTML = '<div class="card">'+
+    '<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn primary" onclick="formReporte(\''+id+'\')">+ Nuevo reporte mensual</button></div>'+
+    reportes.map(r=>
+      '<div class="meta-card">'+
+        '<div class="titulo">'+MESES_NOMBRE[r.mes-1]+' '+r.anio+' &middot; '+r.reuniones_realizadas+' reuniones realizadas</div>'+
+        (r.metas_alcanzadas?'<div class="desc"><b>Metas alcanzadas:</b> '+esc(r.metas_alcanzadas)+'</div>':'')+
+        (r.desafios?'<div class="desc"><b>Desafios:</b> '+esc(r.desafios)+'</div>':'')+
+        (r.necesidades_especiales?'<div class="desc"><b>Necesidades especiales:</b> '+esc(r.necesidades_especiales)+'</div>':'')+
+        '<div class="row-actions"><button class="btn small red" onclick="deleteReporte(\''+id+'\',\''+r.id+'\')">Eliminar</button></div>'+
+      '</div>'
+    ).join('') +
+    (reportes.length?'':'<div class="muted" style="padding:10px 0">Aun no hay reportes mensuales.</div>')+
+  '</div>';
+}
+function formReporte(misioneroId){
+  const hoy = new Date();
+  openModal(
+    '<h3>Nuevo reporte mensual del padrino</h3>'+
+    '<div class="grid2">'+
+      '<div class="field"><div class="lbl">Mes</div><select id="repMes">'+
+        MESES_NOMBRE.map((n,i)=>'<option value="'+(i+1)+'" '+(i+1===hoy.getMonth()+1?'selected':'')+'>'+n+'</option>').join('')+
+      '</select></div>'+
+      '<div class="field"><div class="lbl">Anio</div><input type="number" id="repAnio" value="'+hoy.getFullYear()+'"></div>'+
+    '</div>'+
+    '<div class="field"><div class="lbl">Reuniones realizadas este mes</div><input type="number" id="repReuniones" value="0" min="0"></div>'+
+    '<div class="field"><div class="lbl">Metas alcanzadas</div><textarea id="repMetas" rows="2"></textarea></div>'+
+    '<div class="field"><div class="lbl">Desafios detectados</div><textarea id="repDesafios" rows="2"></textarea></div>'+
+    '<div class="field"><div class="lbl">Necesidades especiales</div><textarea id="repNecesidades" rows="2"></textarea></div>'+
+    '<div class="modal-actions">'+
+      '<button class="btn" onclick="closeModal()">Cancelar</button>'+
+      '<button class="btn primary" onclick="saveReporte(\''+misioneroId+'\')">Guardar</button>'+
+    '</div>'
+  );
+}
+async function saveReporte(misioneroId){
+  const payload = {
+    misionero_id: misioneroId,
+    mes: parseInt(document.getElementById('repMes').value,10),
+    anio: parseInt(document.getElementById('repAnio').value,10),
+    reuniones_realizadas: parseInt(document.getElementById('repReuniones').value||'0',10),
+    metas_alcanzadas: document.getElementById('repMetas').value.trim(),
+    desafios: document.getElementById('repDesafios').value.trim(),
+    necesidades_especiales: document.getElementById('repNecesidades').value.trim()
+  };
+  const res = await sb.from('reportes_mensuales').upsert(payload, {onConflict:'misionero_id,mes,anio'});
+  if(res.error){ toast('Error: '+res.error.message,'#e8563a'); return; }
+  closeModal(); await renderDetalleBody(); toast('Reporte guardado','#5cb85c');
+}
+async function deleteReporte(misioneroId, id){
+  if(!confirm('¿Eliminar este reporte mensual?')) return;
+  const res = await sb.from('reportes_mensuales').delete().eq('id',id);
+  if(res.error){ toast('Error: '+res.error.message,'#e8563a'); return; }
+  await renderDetalleBody(); toast('Eliminado','#5cb85c');
+}
+
+// ---------- arranque ----------
+boot();
+</script>
+</body>
+</html>
