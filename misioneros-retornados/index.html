@@ -125,6 +125,10 @@ const AREAS = [
   {key:'profesional', label:'Profesional'},
   {key:'personal', label:'Personal'}
 ];
+const BARRIOS = [
+  '12 DE OCTUBRE','9 DE ENERO','CERECITA','FLORIDA','FRANCISCO JACOME',
+  'GALLEGOS LARA','MAPASINGUE','PLAYAS','POSORJA','VIA A LA COSTA'
+];
 
 // ---------- config / conexion ----------
 function loadConfig(){ try{ return JSON.parse(localStorage.getItem('crm_mr_config')||'null'); }catch(e){ return null; } }
@@ -279,7 +283,9 @@ function formMisionero(id){
     '</div>'+
     '<div class="field"><div class="lbl">Mision donde sirvio</div><input id="mMision" value="'+esc(m?m.mision:'')+'"></div>'+
     '<div class="grid2">'+
-      '<div class="field"><div class="lbl">Barrio</div><input id="mBarrio" value="'+esc(m?m.barrio:'')+'"></div>'+
+      '<div class="field"><div class="lbl">Barrio</div><select id="mBarrio"><option value="">Selecciona un barrio</option>'+
+        BARRIOS.map(b=>'<option value="'+esc(b)+'" '+(m&&m.barrio===b?'selected':'')+'>'+esc(b)+'</option>').join('')+
+      '</select></div>'+
       '<div class="field"><div class="lbl">Estaca</div><input id="mEstaca" value="'+esc(m?m.estaca:'')+'"></div>'+
     '</div>'+
     '<div class="grid2">'+
