@@ -27,6 +27,7 @@ create table misioneros (
   email text,
   mision text,
   fecha_regreso date,
+  fecha_nacimiento date,
   barrio text,
   estaca text,
   padrino_id uuid references padrinos(id) on delete set null,

@@ -213,6 +213,15 @@ function mesActual(fechaInicio){
   return meses;
 }
 function esc(s){ return (s==null?'':String(s)).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function proximoCumple(fechaNacimiento){
+  if(!fechaNacimiento) return null;
+  const nac = new Date(fechaNacimiento+'T00:00:00');
+  const hoy = new Date(); hoy.setHours(0,0,0,0);
+  let prox = new Date(hoy.getFullYear(), nac.getMonth(), nac.getDate());
+  if(prox < hoy) prox = new Date(hoy.getFullYear()+1, nac.getMonth(), nac.getDate());
+  const dias = Math.round((prox-hoy)/86400000);
+  return { dias, mesDia: pad2(nac.getDate())+'/'+pad2(nac.getMonth()+1) };
+}
 
 // ---------- tabs ----------
 function setTab(name){
@@ -248,8 +257,21 @@ async function renderDashboard(){
     kpi(sinPadrino,'Sin padrino asignado')+
     kpi(proximosGraduar,'Proximos a graduarse (mes 12)')+
     '</div>'+
+    '<div class="card"><div class="lbl">Proximos cumpleanos (30 dias)</div><div id="dashCumples"></div></div>'+
     '<div class="card"><div class="lbl">Metas cumplidas por area</div><div id="dashAreas"></div></div>'+
     '<div class="card"><div class="lbl">Indicadores de resultado esperado</div><div id="dashIndicadores"></div></div>';
+
+  const cumplesEl = document.getElementById('dashCumples');
+  const proximos = ST.misioneros
+    .map(m=>({ m, info: proximoCumple(m.fecha_nacimiento) }))
+    .filter(x=>x.info && x.info.dias<=30)
+    .sort((a,b)=>a.info.dias-b.info.dias);
+  cumplesEl.innerHTML = proximos.length
+    ? '<table><thead><tr><th>Misionero</th><th>Padrino</th><th>Fecha</th><th>Faltan</th></tr></thead><tbody>'+
+      proximos.map(x=>'<tr><td>'+esc(x.m.nombre)+'</td><td>'+esc(padrinoNombre(x.m.padrino_id))+'</td><td>'+x.info.mesDia+'</td>'+
+        '<td>'+(x.info.dias===0?'<span class="badge activo">Hoy</span>':x.info.dias+' dias')+'</td></tr>').join('') +
+      '</tbody></table>'
+    : '<div class="muted">Sin cumpleanos en los proximos 30 dias.</div>';
 
   const areaEl = document.getElementById('dashAreas');
   const { data: metas } = await sb.from('metas').select('area,estado');
@@ -334,6 +356,7 @@ function formMisionero(id){
       '<div class="field"><div class="lbl">Fecha de regreso</div><input type="date" id="mFregreso" value="'+(m?m.fecha_regreso||'':'')+'"></div>'+
       '<div class="field"><div class="lbl">Inicio del programa</div><input type="date" id="mFinicio" value="'+(m?m.fecha_inicio_programa:new Date().toISOString().slice(0,10))+'"></div>'+
     '</div>'+
+    '<div class="field"><div class="lbl">Fecha de cumpleanos</div><input type="date" id="mFnacimiento" value="'+(m?m.fecha_nacimiento||'':'')+'"></div>'+
     '<div class="grid2">'+
       '<div class="field"><div class="lbl">Padrino</div><select id="mPadrino">'+padrinoOpts+'</select></div>'+
       '<div class="field"><div class="lbl">Estado</div><select id="mEstado">'+
@@ -358,6 +381,7 @@ async function saveMisionero(id){
     estaca: document.getElementById('mEstaca').value.trim(),
     fecha_regreso: document.getElementById('mFregreso').value || null,
     fecha_inicio_programa: document.getElementById('mFinicio').value,
+    fecha_nacimiento: document.getElementById('mFnacimiento').value || null,
     padrino_id: document.getElementById('mPadrino').value || null,
     estado: document.getElementById('mEstado').value,
     actualizado_en: new Date().toISOString()
@@ -482,6 +506,7 @@ async function renderDetalle(){
   const el = document.getElementById('view-detalle');
   if(!m){ el.innerHTML=''; return; }
   const mes = mesActual(m.fecha_inicio_programa);
+  const cumple = proximoCumple(m.fecha_nacimiento);
 
   el.innerHTML =
     '<div class="back-link" onclick="setTab(\'misioneros\')">&larr; Volver a Misioneros</div>'+
@@ -491,6 +516,9 @@ async function renderDetalle(){
           '<div style="font-size:18px;font-weight:bold">'+esc(m.nombre)+'</div>'+
           '<div class="muted">Mision: '+esc(m.mision||'-')+' &middot; Padrino: '+esc(padrinoNombre(m.padrino_id))+'</div>'+
           '<div class="muted">Regreso: '+fmtDate(m.fecha_regreso)+' &middot; Barrio: '+esc(m.barrio||'-')+' &middot; Estaca: '+esc(m.estaca||'-')+'</div>'+
+          '<div class="muted">Cumpleanos: '+(m.fecha_nacimiento?fmtDate(m.fecha_nacimiento):'-')+
+            (cumple? ' <span class="badge '+(cumple.dias===0?'activo':'pendiente')+'" style="margin-left:6px">'+(cumple.dias===0?'Hoy':'en '+cumple.dias+' dias')+'</span>' : '')+
+          '</div>'+
         '</div>'+
         '<div style="text-align:right">'+
           '<span class="badge '+m.estado+'">'+m.estado+'</span>'+
