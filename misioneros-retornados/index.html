@@ -321,10 +321,45 @@ async function saveMisionero(id){
     actualizado_en: new Date().toISOString()
   };
   if(!payload.nombre){ toast('El nombre es obligatorio','#e8563a'); return; }
-  const res = id ? await sb.from('misioneros').update(payload).eq('id',id)
-                 : await sb.from('misioneros').insert(payload);
-  if(res.error){ toast('Error: '+res.error.message,'#e8563a'); return; }
+  if(id){
+    const res = await sb.from('misioneros').update(payload).eq('id',id);
+    if(res.error){ toast('Error: '+res.error.message,'#e8563a'); return; }
+  } else {
+    const res = await sb.from('misioneros').insert(payload).select().single();
+    if(res.error){ toast('Error: '+res.error.message,'#e8563a'); return; }
+    await seedMetasFijas(res.data.id, []);
+  }
   closeModal(); await loadAll(); renderMisioneros(); toast('Guardado','#5cb85c');
+}
+
+// Actividades fijas del programa por area (ver "Responsabilidades del Padrino" del plan de mentoria)
+const ACTIVIDADES_FIJAS = {
+  espiritual: ['Motivar la asistencia al Instituto','Ayudar a mantener habitos espirituales','Dar seguimiento a metas espirituales','Incentivar participacion en llamamientos y actividades'],
+  academico: ['Ayudarle a definir metas educativas','Orientarlo para inscribirse en Instituto','Motivar estudios universitarios o tecnicos','Dar seguimiento a tareas y progreso'],
+  profesional: ['Crear una hoja de vida','Buscar oportunidades laborales','Practicar entrevistas de trabajo','Desarrollar habilidades basicas laborales','Crear LinkedIn o perfil profesional'],
+  personal: ['Conversar sobre metas y desafios','Aprender administracion del tiempo','Adoptar habitos saludables','Crear un plan de vida','Recibir apoyo emocional y motivacional']
+};
+
+async function seedMetasFijas(misioneroId, existentes){
+  const rows = [];
+  Object.keys(ACTIVIDADES_FIJAS).forEach(area=>{
+    ACTIVIDADES_FIJAS[area].forEach(titulo=>{
+      const ya = existentes.some(m=>m.area===area && m.titulo===titulo);
+      if(!ya) rows.push({misionero_id:misioneroId, area, titulo, estado:'pendiente', progreso:0});
+    });
+  });
+  if(!rows.length) return 0;
+  const res = await sb.from('metas').insert(rows);
+  if(res.error){ toast('Error creando actividades sugeridas: '+res.error.message,'#e8563a'); return 0; }
+  return rows.length;
+}
+
+async function cargarActividadesFijas(misioneroId){
+  const { data: existentes, error } = await sb.from('metas').select('area,titulo').eq('misionero_id',misioneroId);
+  if(error){ toast('Error: '+error.message,'#e8563a'); return; }
+  const added = await seedMetasFijas(misioneroId, existentes||[]);
+  await renderDetalleBody();
+  toast(added? added+' actividades agregadas':'Ya estaban todas cargadas','#5cb85c');
 }
 
 async function deleteMisionero(id){
@@ -460,9 +495,24 @@ async function renderMetasTab(body,id){
   const { data: metas, error } = await sb.from('metas').select('*').eq('misionero_id',id).order('creado_en');
   if(error){ toast('Error: '+error.message,'#e8563a'); return; }
   ST._metas = metas;
-  body.innerHTML = '<div class="grid4">'+ AREAS.map(a=>{
+  const totalCumplidas = metas.filter(x=>x.estado==='cumplida').length;
+  const totalPct = metas.length? Math.round(totalCumplidas/metas.length*100) : 0;
+
+  body.innerHTML = '<div class="card">'+
+      '<div style="display:flex;justify-content:space-between;align-items:center">'+
+        '<div class="lbl" style="margin:0">Progreso general del programa</div>'+
+        '<button class="btn small" onclick="cargarActividadesFijas(\''+id+'\')">Cargar actividades sugeridas</button>'+
+      '</div>'+
+      '<div style="display:flex;justify-content:space-between;font-size:12px;margin-top:4px"><span>'+totalCumplidas+' / '+metas.length+' metas cumplidas</span><span class="muted">'+totalPct+'%</span></div>'+
+      '<div class="progress-bar"><div style="width:'+totalPct+'%"></div></div>'+
+    '</div>'+
+    '<div class="grid4">'+ AREAS.map(a=>{
     const enArea = metas.filter(x=>x.area===a.key);
+    const cumplidasArea = enArea.filter(x=>x.estado==='cumplida').length;
+    const pctArea = enArea.length? Math.round(cumplidasArea/enArea.length*100) : 0;
     return '<div class="area-col"><h4>'+a.label+'</h4>'+
+      '<div class="progress-bar"><div style="width:'+pctArea+'%"></div></div>'+
+      '<div class="muted" style="margin-bottom:8px">'+cumplidasArea+'/'+enArea.length+' cumplidas ('+pctArea+'%)</div>'+
       enArea.map(g=>
         '<div class="meta-card">'+
           '<div class="titulo">'+esc(g.titulo)+'</div>'+
