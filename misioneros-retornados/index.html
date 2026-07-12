@@ -480,9 +480,9 @@ async function renderDetalle(){
       '</div>'+
       '<div class="checklist" style="margin-top:14px;border-top:1px solid #333;padding-top:12px">'+
         '<div class="lbl">Indicadores de resultado esperado</div>'+
-        checkboxRow(m,'inscrito_instituto','Inscrito en Instituto')+
-        checkboxRow(m,'hoja_vida_lista','Esta estudiando')+
-        checkboxRow(m,'empleo_conseguido','Esta trabajando')+
+        checkboxRow(m,'inscrito_instituto','Inscrito en Instituto','meta_instituto')+
+        checkboxRow(m,'hoja_vida_lista','Esta estudiando','meta_estudio')+
+        checkboxRow(m,'empleo_conseguido','Esta trabajando','meta_trabajo')+
       '</div>'+
     '</div>'+
     '<div class="tabs">'+
@@ -494,13 +494,25 @@ async function renderDetalle(){
 }
 function subTab(key,label){ return '<div class="tab '+(ST.detalleTab===key?'active':'')+'" onclick="switchDetalleTab(\''+key+'\')">'+label+'</div>'; }
 function switchDetalleTab(key){ ST.detalleTab=key; renderDetalle(); }
-function checkboxRow(m,field,label){
-  return '<label><input type="checkbox" '+(m[field]?'checked':'')+' onchange="toggleIndicador(\''+m.id+'\',\''+field+'\',this.checked)"> '+label+'</label>';
+function checkboxRow(m,field,label,metaField){
+  const checked = !!m[field];
+  const metaInput = metaField && !checked
+    ? '<input type="text" placeholder="Meta para lograrlo (ej. fecha o plan)" value="'+esc(m[metaField]||'')+'" style="max-width:280px;margin-left:auto" onblur="saveMetaIndicador(\''+m.id+'\',\''+metaField+'\',this.value)">'
+    : '';
+  return '<div style="display:flex;align-items:center;gap:10px;margin-bottom:7px">'+
+    '<label style="display:flex;align-items:center;gap:8px;margin:0;flex:none;white-space:nowrap"><input type="checkbox" '+(checked?'checked':'')+' onchange="toggleIndicador(\''+m.id+'\',\''+field+'\',this.checked)"> '+label+'</label>'+
+    metaInput+
+  '</div>';
 }
 async function toggleIndicador(id,field,val){
   const res = await sb.from('misioneros').update({[field]:val, actualizado_en:new Date().toISOString()}).eq('id',id);
   if(res.error){ toast('Error: '+res.error.message,'#e8563a'); return; }
-  await loadAll(); toast('Actualizado','#5cb85c');
+  await loadAll(); await renderDetalle(); toast('Actualizado','#5cb85c');
+}
+async function saveMetaIndicador(id,field,value){
+  const res = await sb.from('misioneros').update({[field]:value, actualizado_en:new Date().toISOString()}).eq('id',id);
+  if(res.error){ toast('Error: '+res.error.message,'#e8563a'); return; }
+  await loadAll();
 }
 
 async function renderDetalleBody(){
