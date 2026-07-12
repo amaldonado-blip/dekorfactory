@@ -242,8 +242,8 @@ async function renderDashboard(){
   const emp = ST.misioneros.filter(m=>m.empleo_conseguido).length;
   indEl.innerHTML = '<div class="grid4">'+
     kpiSmall(inst+'/'+total,'Inscritos en Instituto')+
-    kpiSmall(hv+'/'+total,'Hoja de vida lista')+
-    kpiSmall(emp+'/'+total,'Empleo conseguido')+
+    kpiSmall(hv+'/'+total,'Estan estudiando')+
+    kpiSmall(emp+'/'+total,'Estan trabajando')+
     kpiSmall(graduados+'/'+total,'Graduados del programa')+
     '</div>';
 }
@@ -459,8 +459,8 @@ async function renderDetalle(){
       '<div class="checklist" style="margin-top:14px;border-top:1px solid #333;padding-top:12px">'+
         '<div class="lbl">Indicadores de resultado esperado</div>'+
         checkboxRow(m,'inscrito_instituto','Inscrito en Instituto')+
-        checkboxRow(m,'hoja_vida_lista','Hoja de vida lista')+
-        checkboxRow(m,'empleo_conseguido','Empleo conseguido')+
+        checkboxRow(m,'hoja_vida_lista','Esta estudiando')+
+        checkboxRow(m,'empleo_conseguido','Esta trabajando')+
       '</div>'+
     '</div>'+
     '<div class="tabs">'+
