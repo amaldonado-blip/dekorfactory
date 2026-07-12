@@ -279,21 +279,37 @@ function kpiSmall(num,label){ return '<div class="kpi"><div class="num" style="f
 // =====================================================================
 // MISIONEROS (lista)
 // =====================================================================
+function misioneroRowHtml(m){
+  return '<tr class="row-click" onclick="openDetalle(\''+m.id+'\')">'+
+    '<td>'+esc(m.nombre)+'</td>'+
+    '<td>'+esc(padrinoNombre(m.padrino_id))+'</td>'+
+    '<td>'+fmtDate(m.fecha_regreso)+'</td>'+
+    '<td>'+mesActual(m.fecha_inicio_programa)+' / 12</td>'+
+    '<td><span class="badge '+m.estado+'">'+m.estado+'</span></td>'+
+  '</tr>';
+}
+function barrioCardHtml(nombreBarrio, misioneros){
+  return '<div class="card">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center;'+(misioneros.length?'margin-bottom:10px':'')+'">'+
+      '<div style="font-weight:700;font-size:13px">'+esc(nombreBarrio)+'</div>'+
+      '<span class="muted">'+misioneros.length+' misionero'+(misioneros.length===1?'':'s')+'</span>'+
+    '</div>'+
+    (misioneros.length
+      ? '<table><thead><tr><th>Nombre</th><th>Padrino</th><th>Regreso</th><th>Mes programa</th><th>Estado</th></tr></thead>'+
+        '<tbody>'+ misioneros.map(misioneroRowHtml).join('') +'</tbody></table>'
+      : '<div class="muted">Sin misioneros registrados en este barrio.</div>')+
+  '</div>';
+}
 function renderMisioneros(){
   const el = document.getElementById('view-misioneros');
-  el.innerHTML = '<div style="display:flex;justify-content:flex-end;margin-bottom:10px">'+
-    '<button class="btn primary" onclick="formMisionero()">+ Nuevo misionero</button></div>'+
-    '<div class="card"><table><thead><tr><th>Nombre</th><th>Padrino</th><th>Regreso</th><th>Mes programa</th><th>Estado</th></tr></thead>'+
-    '<tbody>'+ ST.misioneros.map(m=>
-      '<tr class="row-click" onclick="openDetalle(\''+m.id+'\')">'+
-      '<td>'+esc(m.nombre)+'</td>'+
-      '<td>'+esc(padrinoNombre(m.padrino_id))+'</td>'+
-      '<td>'+fmtDate(m.fecha_regreso)+'</td>'+
-      '<td>'+mesActual(m.fecha_inicio_programa)+' / 12</td>'+
-      '<td><span class="badge '+m.estado+'">'+m.estado+'</span></td>'+
-      '</tr>').join('') +
-    '</tbody></table>'+ (ST.misioneros.length? '' : '<div class="muted" style="padding:10px 0">No hay misioneros registrados.</div>') +
-    '</div>';
+  let html = '<div style="display:flex;justify-content:flex-end;margin-bottom:10px">'+
+    '<button class="btn primary" onclick="formMisionero()">+ Nuevo misionero</button></div>';
+  BARRIOS.forEach(barrio=>{
+    html += barrioCardHtml(barrio, ST.misioneros.filter(m=>m.barrio===barrio));
+  });
+  const sinBarrio = ST.misioneros.filter(m=>!BARRIOS.includes(m.barrio));
+  if(sinBarrio.length) html += barrioCardHtml('Sin barrio asignado', sinBarrio);
+  el.innerHTML = html;
 }
 
 function formMisionero(id){
