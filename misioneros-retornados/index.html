@@ -533,16 +533,9 @@ async function renderMetasTab(body,id){
   const { data: metas, error } = await sb.from('metas').select('*').eq('misionero_id',id).order('creado_en');
   if(error){ toast('Error: '+error.message,'#e8563a'); return; }
   ST._metas = metas;
-  const totalCumplidas = metas.filter(x=>x.estado==='cumplida').length;
-  const totalPct = metas.length? Math.round(totalCumplidas/metas.length*100) : 0;
 
-  body.innerHTML = '<div class="card">'+
-      '<div style="display:flex;justify-content:space-between;align-items:center">'+
-        '<div class="lbl" style="margin:0">Progreso general del programa</div>'+
-        '<button class="btn small" onclick="cargarActividadesFijas(\''+id+'\')">Cargar actividades sugeridas</button>'+
-      '</div>'+
-      '<div style="display:flex;justify-content:space-between;font-size:12px;margin-top:4px"><span>'+totalCumplidas+' / '+metas.length+' metas cumplidas</span><span class="muted">'+totalPct+'%</span></div>'+
-      '<div class="progress-bar"><div style="width:'+totalPct+'%"></div></div>'+
+  body.innerHTML = '<div style="display:flex;justify-content:flex-end;margin-bottom:14px">'+
+      '<button class="btn small" onclick="cargarActividadesFijas(\''+id+'\')">Cargar actividades sugeridas</button>'+
     '</div>'+
     '<div class="grid4">'+ AREAS.map(a=>{
     const enArea = metas.filter(x=>x.area===a.key);
