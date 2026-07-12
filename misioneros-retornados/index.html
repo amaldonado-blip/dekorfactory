@@ -83,6 +83,10 @@ textarea{resize:vertical;}
 .meta-card .titulo{font-weight:700;font-size:13px;}
 .meta-card .desc{color:var(--muted);font-size:12px;margin:4px 0;}
 .meta-card .row-actions{display:flex;gap:6px;margin-top:8px;}
+.status-toggle{display:flex;gap:6px;margin:8px 0;}
+.status-btn{flex:1;box-shadow:none;text-align:center;}
+.status-btn.active-warn{background:var(--warning);border-color:var(--warning);color:#fff;}
+.status-btn.active-green{background:var(--success);border-color:var(--success);color:#fff;}
 .mes-item{border:1px solid var(--border);background:var(--surface);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:8px;display:flex;gap:12px;align-items:flex-start;}
 .mes-item.completado{border-color:#bfe6cc;background:var(--success-soft);}
 .mes-item.actual{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft);}
@@ -551,10 +555,10 @@ async function renderMetasTab(body,id){
         '<div class="meta-card">'+
           '<div class="titulo">'+esc(g.titulo)+'</div>'+
           (g.descripcion?'<div class="desc">'+esc(g.descripcion)+'</div>':'')+
-          '<div class="progress-bar"><div style="width:'+g.progreso+'%"></div></div>'+
-          '<div style="display:flex;justify-content:space-between;align-items:center">'+
-            '<span class="badge '+g.estado+'">'+g.estado.replace('_',' ')+'</span>'+
-            '<span class="muted">'+(g.fecha_objetivo?fmtDate(g.fecha_objetivo):'')+'</span>'+
+          (g.fecha_objetivo?'<div class="muted">Objetivo: '+fmtDate(g.fecha_objetivo)+'</div>':'')+
+          '<div class="status-toggle">'+
+            '<button class="btn small status-btn'+(g.estado==='en_progreso'?' active-warn':'')+'" onclick="setMetaEstado(\''+id+'\',\''+g.id+'\',\'en_progreso\')">En proceso</button>'+
+            '<button class="btn small status-btn'+(g.estado==='cumplida'?' active-green':'')+'" onclick="setMetaEstado(\''+id+'\',\''+g.id+'\',\'cumplida\')">Cumplido</button>'+
           '</div>'+
           '<div class="row-actions">'+
             '<button class="btn small" onclick="formMeta(\''+id+'\',\''+a.key+'\',\''+g.id+'\')">Editar</button>'+
@@ -609,6 +613,14 @@ async function deleteMeta(id){
   const res = await sb.from('metas').delete().eq('id',id);
   if(res.error){ toast('Error: '+res.error.message,'#e8563a'); return; }
   await renderDetalleBody(); await loadAll(); toast('Eliminado','#5cb85c');
+}
+
+async function setMetaEstado(misioneroId, metaId, estado){
+  const actual = (ST._metas||[]).find(x=>x.id===metaId);
+  const nuevoEstado = actual && actual.estado===estado ? 'pendiente' : estado;
+  const res = await sb.from('metas').update({estado:nuevoEstado, progreso: nuevoEstado==='cumplida'?100:(actual?actual.progreso:0), actualizado_en:new Date().toISOString()}).eq('id',metaId);
+  if(res.error){ toast('Error: '+res.error.message,'#e8563a'); return; }
+  await renderDetalleBody();
 }
 
 // ---- Plan de 12 meses ----
