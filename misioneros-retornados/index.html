@@ -108,11 +108,7 @@ textarea{resize:vertical;}
     <h1>Fortalecidos para el Futuro</h1>
     <div class="sub">CRM de mentoria para misioneros retornados</div>
   </div>
-  <div style="display:flex;gap:10px;align-items:center">
-    <span id="userBadge" class="muted hidden"></span>
-    <button class="btn hidden" id="btnLogout" onclick="doLogout()">Cerrar sesion</button>
-    <button class="btn" onclick="openConfig()">Conexion</button>
-  </div>
+  <button class="btn" onclick="openConfig()">Conexion</button>
 </header>
 
 <div class="wrap">
@@ -125,24 +121,6 @@ textarea{resize:vertical;}
     <div class="field"><div class="lbl">Project URL</div><input id="cfgUrl" placeholder="https://xxxx.supabase.co"></div>
     <div class="field"><div class="lbl">Anon Key</div><input id="cfgKey" placeholder="eyJhbGciOi..."></div>
     <button class="btn primary" onclick="saveConfig()">Conectar</button>
-  </div>
-
-  <div id="loginScreen" class="setup-box hidden">
-    <h2>Iniciar sesion</h2>
-    <p>Ingresa con tu correo y contrasena. Si es tu primera vez, crea una cuenta y luego pide al administrador de la estaca que te asigne un rol y barrio en Supabase.</p>
-    <div class="field"><div class="lbl">Correo</div><input type="email" id="authEmail" placeholder="tucorreo@ejemplo.com"></div>
-    <div class="field"><div class="lbl">Contrasena</div><input type="password" id="authPass" placeholder="********"></div>
-    <div style="display:flex;gap:8px;margin-top:6px">
-      <button class="btn primary" style="flex:1" onclick="doLogin()">Iniciar sesion</button>
-      <button class="btn" style="flex:1" onclick="doSignup()">Crear cuenta</button>
-    </div>
-    <div id="authMsg" class="muted" style="margin-top:10px"></div>
-  </div>
-
-  <div id="pendingScreen" class="setup-box hidden">
-    <h2>Cuenta sin rol asignado</h2>
-    <p>Tu cuenta (<b id="pendingEmail"></b>) ya existe y aparece en la tabla <b>perfiles</b> de Supabase, pero le falta el barrio (o cambiar el rol a "estaca"). Pide al administrador de la estaca que lo complete desde el Table Editor.</p>
-    <button class="btn" onclick="doLogout()">Cerrar sesion</button>
   </div>
 
   <div id="app" class="hidden">
@@ -166,7 +144,7 @@ textarea{resize:vertical;}
 <script>
 // ---------- estado global ----------
 let sb = null;
-const ST = { padrinos:[], misioneros:[], curriculo:[], detalleId:null, detalleTab:'metas', perfil:null };
+const ST = { padrinos:[], misioneros:[], curriculo:[], detalleId:null, detalleTab:'metas' };
 const AREAS = [
   {key:'espiritual', label:'Espiritual', color:'#7c3aed'},
   {key:'academico', label:'Academico', color:'#2563eb'},
@@ -181,7 +159,7 @@ const BARRIOS = [
 // ---------- config / conexion ----------
 function loadConfig(){ try{ return JSON.parse(localStorage.getItem('crm_mr_config')||'null'); }catch(e){ return null; } }
 function showScreen(id){
-  ['setupScreen','loginScreen','pendingScreen','app'].forEach(s=>{
+  ['setupScreen','app'].forEach(s=>{
     document.getElementById(s).classList.toggle('hidden', s!==id);
   });
 }
@@ -210,78 +188,12 @@ async function boot(){
   if(!c){ openConfig(); return; }
   sb = supabase.createClient(c.url, c.key);
   try{
-    const { data:{ session } } = await sb.auth.getSession();
-    if(!session){ showScreen('loginScreen'); return; }
-    await afterLogin();
-  }catch(e){
-    toast('Error inesperado al iniciar: '+e.message,'#e8563a');
-    showScreen('loginScreen');
-  }
-}
-
-// ---------- autenticacion ----------
-function setAuthMsg(msg){ const el=document.getElementById('authMsg'); if(el) el.textContent = msg||''; }
-async function doLogin(){
-  const email = document.getElementById('authEmail').value.trim();
-  const pass = document.getElementById('authPass').value;
-  if(!email || !pass){ setAuthMsg('Completa correo y contrasena.'); return; }
-  try{
-    const { error } = await sb.auth.signInWithPassword({ email, password: pass });
-    if(error){ setAuthMsg('Error: '+error.message); return; }
-    setAuthMsg('');
-    await afterLogin();
-  }catch(e){
-    setAuthMsg('Error inesperado: '+e.message);
-    showScreen('loginScreen');
-  }
-}
-async function doSignup(){
-  const email = document.getElementById('authEmail').value.trim();
-  const pass = document.getElementById('authPass').value;
-  if(!email || !pass){ setAuthMsg('Completa correo y contrasena.'); return; }
-  try{
-    const { error } = await sb.auth.signUp({ email, password: pass });
-    if(error){ setAuthMsg('Error: '+error.message); return; }
-    setAuthMsg('Cuenta creada. Si tu proyecto pide confirmar el correo, revisalo y luego inicia sesion. Despues pide al administrador de la estaca que te asigne un rol y barrio.');
-  }catch(e){
-    setAuthMsg('Error inesperado: '+e.message);
-  }
-}
-async function doLogout(){
-  await sb.auth.signOut();
-  ST.perfil = null;
-  document.getElementById('userBadge').classList.add('hidden');
-  document.getElementById('btnLogout').classList.add('hidden');
-  showScreen('loginScreen');
-}
-async function afterLogin(){
-  try{
-    const { data:{ user } } = await sb.auth.getUser();
-    if(!user){ showScreen('loginScreen'); return; }
-    let { data: perfil, error } = await sb.from('perfiles').select('*').eq('id', user.id).maybeSingle();
-    if(error){ toast('Error cargando perfil: '+error.message,'#e8563a'); showScreen('loginScreen'); return; }
-    if(!perfil){
-      // Crea el registro pendiente en "perfiles" para que el administrador lo edite.
-      const ins = await sb.from('perfiles').insert({ id:user.id, nombre:user.email, rol:'padrino', barrio:null }).select().maybeSingle();
-      if(ins.error){ toast('Error creando perfil: '+ins.error.message,'#e8563a'); showScreen('loginScreen'); return; }
-      perfil = ins.data;
-    }
-    if(!perfil || (perfil.rol!=='estaca' && !perfil.barrio)){
-      document.getElementById('pendingEmail').textContent = user.email;
-      showScreen('pendingScreen');
-      return;
-    }
-    ST.perfil = perfil;
-    const badge = document.getElementById('userBadge');
-    badge.textContent = (perfil.nombre||user.email)+' - '+perfil.rol+(perfil.barrio?' ('+perfil.barrio+')':'');
-    badge.classList.remove('hidden');
-    document.getElementById('btnLogout').classList.remove('hidden');
     await loadAll();
     showScreen('app');
     setTab('dashboard');
   }catch(e){
-    toast('Error inesperado: '+e.message,'#e8563a');
-    showScreen('loginScreen');
+    toast('Error inesperado al conectar: '+e.message,'#e8563a');
+    openConfig();
   }
 }
 
@@ -449,8 +361,7 @@ function barrioCardHtml(nombreBarrio, misioneros){
   '</div>';
 }
 function barriosVisibles(){
-  if(!ST.perfil || ST.perfil.rol==='estaca') return BARRIOS;
-  return ST.perfil.barrio ? [ST.perfil.barrio] : [];
+  return BARRIOS;
 }
 function renderMisioneros(){
   const el = document.getElementById('view-misioneros');
@@ -459,10 +370,8 @@ function renderMisioneros(){
   barriosVisibles().forEach(barrio=>{
     html += barrioCardHtml(barrio, ST.misioneros.filter(m=>m.barrio===barrio));
   });
-  if(!ST.perfil || ST.perfil.rol==='estaca'){
-    const sinBarrio = ST.misioneros.filter(m=>!BARRIOS.includes(m.barrio));
-    if(sinBarrio.length) html += barrioCardHtml('Sin barrio asignado', sinBarrio);
-  }
+  const sinBarrio = ST.misioneros.filter(m=>!BARRIOS.includes(m.barrio));
+  if(sinBarrio.length) html += barrioCardHtml('Sin barrio asignado', sinBarrio);
   el.innerHTML = html;
 }
 

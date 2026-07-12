@@ -125,21 +125,6 @@ create index on metas(misionero_id);
 create index on reuniones(misionero_id);
 create index on reportes_mensuales(misionero_id);
 
--- Perfiles de usuario: vincula cada cuenta de Supabase Auth con un rol y un barrio.
--- rol = 'estaca'  -> ve y edita todos los barrios.
--- rol = 'obispo'  -> ve y edita solo su barrio.
--- rol = 'padrino' -> ve y edita solo su barrio.
--- El rol/barrio de cada usuario lo asigna manualmente el administrador de la
--- estaca desde el Table Editor de Supabase (tabla "perfiles"), despues de que
--- la persona cree su cuenta desde la app.
-create table perfiles (
-  id uuid primary key references auth.users(id) on delete cascade,
-  nombre text,
-  rol text not null default 'padrino' check (rol in ('estaca','obispo','padrino')),
-  barrio text,
-  creado_en timestamptz not null default now()
-);
-
 -- Row Level Security
 alter table padrinos enable row level security;
 alter table misioneros enable row level security;
@@ -148,70 +133,13 @@ alter table progreso_meses enable row level security;
 alter table metas enable row level security;
 alter table reuniones enable row level security;
 alter table reportes_mensuales enable row level security;
-alter table perfiles enable row level security;
 
--- Cada usuario solo puede ver/editar su propio perfil (el rol/barrio lo cambia
--- el administrador directamente en el Table Editor, no desde la app).
-create policy "perfiles_propio_select" on perfiles for select using (auth.uid() = id);
-create policy "perfiles_propio_insert" on perfiles for insert with check (auth.uid() = id);
-
--- Cualquier usuario con perfil (estaca, obispo o padrino) puede ver/editar padrinos.
-create policy "padrinos_autenticados" on padrinos for all
-  using (exists (select 1 from perfiles p where p.id = auth.uid()))
-  with check (exists (select 1 from perfiles p where p.id = auth.uid()));
-
--- El curriculo de 12 meses es de solo lectura para cualquier usuario con perfil.
-create policy "curriculo_meses_autenticados" on curriculo_meses for select
-  using (exists (select 1 from perfiles p where p.id = auth.uid()));
-
--- Misioneros: estaca ve todo, obispo/padrino solo su barrio.
-create policy "misioneros_por_barrio" on misioneros for all
-  using (exists (
-    select 1 from perfiles p where p.id = auth.uid()
-    and (p.rol = 'estaca' or p.barrio = misioneros.barrio)
-  ))
-  with check (exists (
-    select 1 from perfiles p where p.id = auth.uid()
-    and (p.rol = 'estaca' or p.barrio = misioneros.barrio)
-  ));
-
--- Metas, reuniones, reportes y progreso: mismo alcance por barrio, via el misionero.
-create policy "metas_por_barrio" on metas for all
-  using (exists (
-    select 1 from misioneros m join perfiles p on p.id = auth.uid()
-    where m.id = metas.misionero_id and (p.rol = 'estaca' or p.barrio = m.barrio)
-  ))
-  with check (exists (
-    select 1 from misioneros m join perfiles p on p.id = auth.uid()
-    where m.id = metas.misionero_id and (p.rol = 'estaca' or p.barrio = m.barrio)
-  ));
-
-create policy "reuniones_por_barrio" on reuniones for all
-  using (exists (
-    select 1 from misioneros m join perfiles p on p.id = auth.uid()
-    where m.id = reuniones.misionero_id and (p.rol = 'estaca' or p.barrio = m.barrio)
-  ))
-  with check (exists (
-    select 1 from misioneros m join perfiles p on p.id = auth.uid()
-    where m.id = reuniones.misionero_id and (p.rol = 'estaca' or p.barrio = m.barrio)
-  ));
-
-create policy "reportes_mensuales_por_barrio" on reportes_mensuales for all
-  using (exists (
-    select 1 from misioneros m join perfiles p on p.id = auth.uid()
-    where m.id = reportes_mensuales.misionero_id and (p.rol = 'estaca' or p.barrio = m.barrio)
-  ))
-  with check (exists (
-    select 1 from misioneros m join perfiles p on p.id = auth.uid()
-    where m.id = reportes_mensuales.misionero_id and (p.rol = 'estaca' or p.barrio = m.barrio)
-  ));
-
-create policy "progreso_meses_por_barrio" on progreso_meses for all
-  using (exists (
-    select 1 from misioneros m join perfiles p on p.id = auth.uid()
-    where m.id = progreso_meses.misionero_id and (p.rol = 'estaca' or p.barrio = m.barrio)
-  ))
-  with check (exists (
-    select 1 from misioneros m join perfiles p on p.id = auth.uid()
-    where m.id = progreso_meses.misionero_id and (p.rol = 'estaca' or p.barrio = m.barrio)
-  ));
+-- Politicas abiertas: cualquiera con el link (Project URL + anon key) puede
+-- ver y editar todo. No requiere iniciar sesion.
+create policy "padrinos_all" on padrinos for all using (true) with check (true);
+create policy "misioneros_all" on misioneros for all using (true) with check (true);
+create policy "curriculo_meses_read" on curriculo_meses for select using (true);
+create policy "progreso_meses_all" on progreso_meses for all using (true) with check (true);
+create policy "metas_all" on metas for all using (true) with check (true);
+create policy "reuniones_all" on reuniones for all using (true) with check (true);
+create policy "reportes_mensuales_all" on reportes_mensuales for all using (true) with check (true);
