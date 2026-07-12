@@ -248,12 +248,14 @@ async function renderDashboard(){
   const activos = ST.misioneros.filter(m=>m.estado==='activo').length;
   const graduados = ST.misioneros.filter(m=>m.estado==='graduado').length;
   const sinPadrino = ST.misioneros.filter(m=>!m.padrino_id).length;
+  const conPadrino = total - sinPadrino;
   const proximosGraduar = ST.misioneros.filter(m=>m.estado==='activo' && mesActual(m.fecha_inicio_programa)>=12).length;
 
   el.innerHTML = '<div class="kpi-grid">'+
-    kpi(total,'Misioneros registrados')+
+    kpi(total,'Misioneros retornados en la estaca')+
     kpi(activos,'Activos en el programa')+
     kpi(graduados,'Graduados')+
+    kpi(conPadrino,'Con padrino asignado')+
     kpi(sinPadrino,'Sin padrino asignado')+
     kpi(proximosGraduar,'Proximos a graduarse (mes 12)')+
     '</div>'+
@@ -288,10 +290,12 @@ async function renderDashboard(){
   const inst = ST.misioneros.filter(m=>m.inscrito_instituto).length;
   const hv = ST.misioneros.filter(m=>m.hoja_vida_lista).length;
   const emp = ST.misioneros.filter(m=>m.empleo_conseguido).length;
-  indEl.innerHTML = '<div class="grid4">'+
+  const llam = ST.misioneros.filter(m=>m.tiene_llamamiento).length;
+  indEl.innerHTML = '<div class="kpi-grid">'+
     kpiSmall(inst+'/'+total,'Inscritos en Instituto')+
     kpiSmall(hv+'/'+total,'Estan estudiando')+
     kpiSmall(emp+'/'+total,'Estan trabajando')+
+    kpiSmall(llam+'/'+total,'Tienen llamamiento')+
     kpiSmall(graduados+'/'+total,'Graduados del programa')+
     '</div>';
 }
@@ -531,6 +535,7 @@ async function renderDetalle(){
         checkboxRow(m,'inscrito_instituto','Inscrito en Instituto','meta_instituto')+
         checkboxRow(m,'hoja_vida_lista','Esta estudiando','meta_estudio')+
         checkboxRow(m,'empleo_conseguido','Esta trabajando','meta_trabajo')+
+        checkboxRow(m,'tiene_llamamiento','Tiene llamamiento','meta_llamamiento')+
       '</div>'+
     '</div>'+
     '<div class="tabs">'+

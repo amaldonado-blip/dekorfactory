@@ -36,9 +36,11 @@ create table misioneros (
   inscrito_instituto boolean not null default false,
   hoja_vida_lista boolean not null default false,
   empleo_conseguido boolean not null default false,
+  tiene_llamamiento boolean not null default false,
   meta_instituto text,
   meta_estudio text,
   meta_trabajo text,
+  meta_llamamiento text,
   creado_en timestamptz not null default now(),
   actualizado_en timestamptz not null default now()
 );
