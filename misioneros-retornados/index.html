@@ -259,9 +259,32 @@ async function renderDashboard(){
     kpi(sinPadrino,'Sin padrino asignado')+
     kpi(proximosGraduar,'Proximos a graduarse (mes 12)')+
     '</div>'+
+    '<div class="card"><div class="lbl">Resumen por barrio</div><div id="dashBarrios"></div></div>'+
     '<div class="card"><div class="lbl">Proximos cumpleanos (30 dias)</div><div id="dashCumples"></div></div>'+
     '<div class="card"><div class="lbl">Metas cumplidas por area</div><div id="dashAreas"></div></div>'+
     '<div class="card"><div class="lbl">Indicadores de resultado esperado</div><div id="dashIndicadores"></div></div>';
+
+  const barriosEl = document.getElementById('dashBarrios');
+  const porBarrio = BARRIOS.map(b=>{
+    const ms = ST.misioneros.filter(m=>m.barrio===b);
+    return {
+      barrio: b, total: ms.length,
+      activos: ms.filter(m=>m.estado==='activo').length,
+      conPadrino: ms.filter(m=>m.padrino_id).length,
+      instituto: ms.filter(m=>m.inscrito_instituto).length,
+      estudiando: ms.filter(m=>m.hoja_vida_lista).length,
+      trabajando: ms.filter(m=>m.empleo_conseguido).length,
+      llamamiento: ms.filter(m=>m.tiene_llamamiento).length,
+      recomendacion: ms.filter(m=>m.tiene_recomendacion_templo).length
+    };
+  });
+  barriosEl.innerHTML = '<table><thead><tr><th>Barrio</th><th>Misioneros</th><th>Activos</th><th>Con padrino</th>'+
+      '<th>Instituto</th><th>Estudiando</th><th>Trabajando</th><th>Llamamiento</th><th>Recomendacion</th></tr></thead>'+
+    '<tbody>'+ porBarrio.map(b=>
+      '<tr><td>'+esc(b.barrio)+'</td><td>'+b.total+'</td><td>'+b.activos+'</td><td>'+b.conPadrino+'</td>'+
+      '<td>'+b.instituto+'</td><td>'+b.estudiando+'</td><td>'+b.trabajando+'</td><td>'+b.llamamiento+'</td><td>'+b.recomendacion+'</td></tr>'
+    ).join('') +
+    '</tbody></table>';
 
   const cumplesEl = document.getElementById('dashCumples');
   const proximos = ST.misioneros
