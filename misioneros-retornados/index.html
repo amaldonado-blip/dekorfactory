@@ -141,7 +141,7 @@ textarea{resize:vertical;}
 
   <div id="pendingScreen" class="setup-box hidden">
     <h2>Cuenta sin rol asignado</h2>
-    <p>Tu cuenta (<b id="pendingEmail"></b>) ya existe pero todavia no tiene rol ni barrio asignado. Pide al administrador de la estaca que complete tu perfil en la tabla <b>perfiles</b> desde el Table Editor de Supabase.</p>
+    <p>Tu cuenta (<b id="pendingEmail"></b>) ya existe y aparece en la tabla <b>perfiles</b> de Supabase, pero le falta el barrio (o cambiar el rol a "estaca"). Pide al administrador de la estaca que lo complete desde el Table Editor.</p>
     <button class="btn" onclick="doLogout()">Cerrar sesion</button>
   </div>
 
@@ -243,9 +243,14 @@ async function doLogout(){
 async function afterLogin(){
   const { data:{ user } } = await sb.auth.getUser();
   if(!user){ showScreen('loginScreen'); return; }
-  const { data: perfil, error } = await sb.from('perfiles').select('*').eq('id', user.id).maybeSingle();
+  let { data: perfil, error } = await sb.from('perfiles').select('*').eq('id', user.id).maybeSingle();
   if(error){ toast('Error cargando perfil: '+error.message,'#e8563a'); return; }
   if(!perfil){
+    // Crea el registro pendiente en "perfiles" para que el administrador lo edite.
+    const ins = await sb.from('perfiles').insert({ id:user.id, nombre:user.email, rol:'padrino', barrio:null }).select().maybeSingle();
+    if(!ins.error) perfil = ins.data;
+  }
+  if(!perfil || (perfil.rol!=='estaca' && !perfil.barrio)){
     document.getElementById('pendingEmail').textContent = user.email;
     showScreen('pendingScreen');
     return;
