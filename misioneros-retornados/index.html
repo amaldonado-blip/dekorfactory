@@ -108,7 +108,11 @@ textarea{resize:vertical;}
     <h1>Fortalecidos para el Futuro</h1>
     <div class="sub">CRM de mentoria para misioneros retornados</div>
   </div>
-  <button class="btn" onclick="openConfig()">Conexion</button>
+  <div style="display:flex;gap:10px;align-items:center">
+    <span id="userBadge" class="muted hidden"></span>
+    <button class="btn hidden" id="btnLogout" onclick="doLogout()">Cerrar sesion</button>
+    <button class="btn" onclick="openConfig()">Conexion</button>
+  </div>
 </header>
 
 <div class="wrap">
@@ -121,6 +125,24 @@ textarea{resize:vertical;}
     <div class="field"><div class="lbl">Project URL</div><input id="cfgUrl" placeholder="https://xxxx.supabase.co"></div>
     <div class="field"><div class="lbl">Anon Key</div><input id="cfgKey" placeholder="eyJhbGciOi..."></div>
     <button class="btn primary" onclick="saveConfig()">Conectar</button>
+  </div>
+
+  <div id="loginScreen" class="setup-box hidden">
+    <h2>Iniciar sesion</h2>
+    <p>Ingresa con tu correo y contrasena. Si es tu primera vez, crea una cuenta y luego pide al administrador de la estaca que te asigne un rol y barrio en Supabase.</p>
+    <div class="field"><div class="lbl">Correo</div><input type="email" id="authEmail" placeholder="tucorreo@ejemplo.com"></div>
+    <div class="field"><div class="lbl">Contrasena</div><input type="password" id="authPass" placeholder="********"></div>
+    <div style="display:flex;gap:8px;margin-top:6px">
+      <button class="btn primary" style="flex:1" onclick="doLogin()">Iniciar sesion</button>
+      <button class="btn" style="flex:1" onclick="doSignup()">Crear cuenta</button>
+    </div>
+    <div id="authMsg" class="muted" style="margin-top:10px"></div>
+  </div>
+
+  <div id="pendingScreen" class="setup-box hidden">
+    <h2>Cuenta sin rol asignado</h2>
+    <p>Tu cuenta (<b id="pendingEmail"></b>) ya existe pero todavia no tiene rol ni barrio asignado. Pide al administrador de la estaca que complete tu perfil en la tabla <b>perfiles</b> desde el Table Editor de Supabase.</p>
+    <button class="btn" onclick="doLogout()">Cerrar sesion</button>
   </div>
 
   <div id="app" class="hidden">
@@ -144,7 +166,7 @@ textarea{resize:vertical;}
 <script>
 // ---------- estado global ----------
 let sb = null;
-const ST = { padrinos:[], misioneros:[], curriculo:[], detalleId:null, detalleTab:'metas' };
+const ST = { padrinos:[], misioneros:[], curriculo:[], detalleId:null, detalleTab:'metas', perfil:null };
 const AREAS = [
   {key:'espiritual', label:'Espiritual', color:'#7c3aed'},
   {key:'academico', label:'Academico', color:'#2563eb'},
@@ -158,12 +180,16 @@ const BARRIOS = [
 
 // ---------- config / conexion ----------
 function loadConfig(){ try{ return JSON.parse(localStorage.getItem('crm_mr_config')||'null'); }catch(e){ return null; } }
+function showScreen(id){
+  ['setupScreen','loginScreen','pendingScreen','app'].forEach(s=>{
+    document.getElementById(s).classList.toggle('hidden', s!==id);
+  });
+}
 function openConfig(){
   const c = loadConfig()||{};
   document.getElementById('cfgUrl').value = c.url||'';
   document.getElementById('cfgKey').value = c.key||'';
-  document.getElementById('app').classList.add('hidden');
-  document.getElementById('setupScreen').classList.remove('hidden');
+  showScreen('setupScreen');
 }
 function saveConfig(){
   const url = document.getElementById('cfgUrl').value.trim();
@@ -183,9 +209,54 @@ async function boot(){
   const c = loadConfig();
   if(!c){ openConfig(); return; }
   sb = supabase.createClient(c.url, c.key);
-  document.getElementById('setupScreen').classList.add('hidden');
-  document.getElementById('app').classList.remove('hidden');
+  const { data:{ session } } = await sb.auth.getSession();
+  if(!session){ showScreen('loginScreen'); return; }
+  await afterLogin();
+}
+
+// ---------- autenticacion ----------
+function setAuthMsg(msg){ const el=document.getElementById('authMsg'); if(el) el.textContent = msg||''; }
+async function doLogin(){
+  const email = document.getElementById('authEmail').value.trim();
+  const pass = document.getElementById('authPass').value;
+  if(!email || !pass){ setAuthMsg('Completa correo y contrasena.'); return; }
+  const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+  if(error){ setAuthMsg('Error: '+error.message); return; }
+  setAuthMsg('');
+  await afterLogin();
+}
+async function doSignup(){
+  const email = document.getElementById('authEmail').value.trim();
+  const pass = document.getElementById('authPass').value;
+  if(!email || !pass){ setAuthMsg('Completa correo y contrasena.'); return; }
+  const { error } = await sb.auth.signUp({ email, password: pass });
+  if(error){ setAuthMsg('Error: '+error.message); return; }
+  setAuthMsg('Cuenta creada. Si tu proyecto pide confirmar el correo, revisalo y luego inicia sesion. Despues pide al administrador de la estaca que te asigne un rol y barrio.');
+}
+async function doLogout(){
+  await sb.auth.signOut();
+  ST.perfil = null;
+  document.getElementById('userBadge').classList.add('hidden');
+  document.getElementById('btnLogout').classList.add('hidden');
+  showScreen('loginScreen');
+}
+async function afterLogin(){
+  const { data:{ user } } = await sb.auth.getUser();
+  if(!user){ showScreen('loginScreen'); return; }
+  const { data: perfil, error } = await sb.from('perfiles').select('*').eq('id', user.id).maybeSingle();
+  if(error){ toast('Error cargando perfil: '+error.message,'#e8563a'); return; }
+  if(!perfil){
+    document.getElementById('pendingEmail').textContent = user.email;
+    showScreen('pendingScreen');
+    return;
+  }
+  ST.perfil = perfil;
+  const badge = document.getElementById('userBadge');
+  badge.textContent = (perfil.nombre||user.email)+' - '+perfil.rol+(perfil.barrio?' ('+perfil.barrio+')':'');
+  badge.classList.remove('hidden');
+  document.getElementById('btnLogout').classList.remove('hidden');
   await loadAll();
+  showScreen('app');
   setTab('dashboard');
 }
 
@@ -265,7 +336,7 @@ async function renderDashboard(){
     '<div class="card"><div class="lbl">Indicadores de resultado esperado</div><div id="dashIndicadores"></div></div>';
 
   const barriosEl = document.getElementById('dashBarrios');
-  const porBarrio = BARRIOS.map(b=>{
+  const porBarrio = barriosVisibles().map(b=>{
     const ms = ST.misioneros.filter(m=>m.barrio===b);
     return {
       barrio: b, total: ms.length,
@@ -352,15 +423,21 @@ function barrioCardHtml(nombreBarrio, misioneros){
       : '<div class="muted">Sin misioneros registrados en este barrio.</div>')+
   '</div>';
 }
+function barriosVisibles(){
+  if(!ST.perfil || ST.perfil.rol==='estaca') return BARRIOS;
+  return ST.perfil.barrio ? [ST.perfil.barrio] : [];
+}
 function renderMisioneros(){
   const el = document.getElementById('view-misioneros');
   let html = '<div style="display:flex;justify-content:flex-end;margin-bottom:10px">'+
     '<button class="btn primary" onclick="formMisionero()">+ Nuevo misionero</button></div>';
-  BARRIOS.forEach(barrio=>{
+  barriosVisibles().forEach(barrio=>{
     html += barrioCardHtml(barrio, ST.misioneros.filter(m=>m.barrio===barrio));
   });
-  const sinBarrio = ST.misioneros.filter(m=>!BARRIOS.includes(m.barrio));
-  if(sinBarrio.length) html += barrioCardHtml('Sin barrio asignado', sinBarrio);
+  if(!ST.perfil || ST.perfil.rol==='estaca'){
+    const sinBarrio = ST.misioneros.filter(m=>!BARRIOS.includes(m.barrio));
+    if(sinBarrio.length) html += barrioCardHtml('Sin barrio asignado', sinBarrio);
+  }
   el.innerHTML = html;
 }
 
@@ -382,8 +459,9 @@ function formMisionero(id){
     '</div>'+
     '<div class="field"><div class="lbl">Mision donde sirvio</div><input id="mMision" value="'+esc(m?m.mision:'')+'"></div>'+
     '<div class="grid2">'+
-      '<div class="field"><div class="lbl">Barrio</div><select id="mBarrio"><option value="">Selecciona un barrio</option>'+
-        BARRIOS.map(b=>'<option value="'+esc(b)+'" '+(m&&m.barrio===b?'selected':'')+'>'+esc(b)+'</option>').join('')+
+      '<div class="field"><div class="lbl">Barrio</div><select id="mBarrio">'+
+        (barriosVisibles().length===BARRIOS.length? '<option value="">Selecciona un barrio</option>':'')+
+        barriosVisibles().map(b=>'<option value="'+esc(b)+'" '+((m?m.barrio===b:barriosVisibles().length===1)?'selected':'')+'>'+esc(b)+'</option>').join('')+
       '</select></div>'+
       '<div class="field"><div class="lbl">Estaca</div><input id="mEstaca" value="'+esc(m?m.estaca:'')+'"></div>'+
     '</div>'+
