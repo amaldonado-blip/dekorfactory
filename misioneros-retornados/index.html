@@ -346,6 +346,7 @@ function misioneroRowHtml(m){
     '<td>'+fmtDate(m.fecha_regreso)+'</td>'+
     '<td>'+mesActual(m.fecha_inicio_programa)+' / 12</td>'+
     '<td><span class="badge '+m.estado+'">'+m.estado+'</span></td>'+
+    '<td><button class="btn small red" onclick="event.stopPropagation(); deleteMisionero(\''+m.id+'\')">Eliminar</button></td>'+
   '</tr>';
 }
 function barrioCardHtml(nombreBarrio, misioneros){
@@ -355,7 +356,7 @@ function barrioCardHtml(nombreBarrio, misioneros){
       '<span class="muted">'+misioneros.length+' misionero'+(misioneros.length===1?'':'s')+'</span>'+
     '</div>'+
     (misioneros.length
-      ? '<table><thead><tr><th>Nombre</th><th>Padrino</th><th>Regreso</th><th>Mes programa</th><th>Estado</th></tr></thead>'+
+      ? '<table><thead><tr><th>Nombre</th><th>Padrino</th><th>Regreso</th><th>Mes programa</th><th>Estado</th><th></th></tr></thead>'+
         '<tbody>'+ misioneros.map(misioneroRowHtml).join('') +'</tbody></table>'
       : '<div class="muted">Sin misioneros registrados en este barrio.</div>')+
   '</div>';
