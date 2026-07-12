@@ -306,8 +306,11 @@ function kpiSmall(num,label){ return '<div class="kpi"><div class="num" style="f
 // MISIONEROS (lista)
 // =====================================================================
 function misioneroRowHtml(m){
+  const avatar = m.foto_url
+    ? '<img src="'+esc(m.foto_url)+'" style="width:26px;height:26px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px">'
+    : '';
   return '<tr class="row-click" onclick="openDetalle(\''+m.id+'\')">'+
-    '<td>'+esc(m.nombre)+'</td>'+
+    '<td>'+avatar+esc(m.nombre)+'</td>'+
     '<td>'+esc(padrinoNombre(m.padrino_id))+'</td>'+
     '<td>'+fmtDate(m.fecha_regreso)+'</td>'+
     '<td>'+mesActual(m.fecha_inicio_programa)+' / 12</td>'+
@@ -344,6 +347,11 @@ function formMisionero(id){
     '<option value="'+p.id+'" '+(m&&m.padrino_id===p.id?'selected':'')+'>'+esc(p.nombre)+'</option>').join('');
   openModal(
     '<h3>'+(m?'Editar':'Nuevo')+' misionero</h3>'+
+    '<div class="field" style="display:flex;align-items:center;gap:14px">'+
+      '<img id="mFotoPreview" src="'+(m&&m.foto_url?esc(m.foto_url):'')+'" style="width:60px;height:60px;border-radius:50%;object-fit:cover;background:var(--surface-2);border:1px solid var(--border);'+(m&&m.foto_url?'':'display:none')+'">'+
+      '<div style="flex:1"><div class="lbl">Foto del misionero</div><input type="file" accept="image/*" onchange="handleFotoSelect(this)"></div>'+
+    '</div>'+
+    '<input type="hidden" id="mFotoUrl" value="'+(m&&m.foto_url?esc(m.foto_url):'')+'">'+
     '<div class="field"><div class="lbl">Nombre</div><input id="mNombre" value="'+esc(m?m.nombre:'')+'"></div>'+
     '<div class="grid2">'+
       '<div class="field"><div class="lbl">Telefono</div><input id="mTel" value="'+esc(m?m.telefono:'')+'"></div>'+
@@ -375,9 +383,34 @@ function formMisionero(id){
   );
 }
 
+function handleFotoSelect(input){
+  const file = input.files && input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const img = new Image();
+    img.onload = function(){
+      const maxDim = 320;
+      let w = img.width, h = img.height;
+      if(w>h){ if(w>maxDim){ h=Math.round(h*maxDim/w); w=maxDim; } }
+      else { if(h>maxDim){ w=Math.round(w*maxDim/h); h=maxDim; } }
+      const canvas = document.createElement('canvas');
+      canvas.width=w; canvas.height=h;
+      canvas.getContext('2d').drawImage(img,0,0,w,h);
+      const dataUrl = canvas.toDataURL('image/jpeg',0.75);
+      document.getElementById('mFotoUrl').value = dataUrl;
+      const preview = document.getElementById('mFotoPreview');
+      preview.src = dataUrl;
+      preview.style.display = 'inline-block';
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
 async function saveMisionero(id){
   const payload = {
     nombre: document.getElementById('mNombre').value.trim(),
+    foto_url: document.getElementById('mFotoUrl').value || null,
     telefono: document.getElementById('mTel').value.trim(),
     email: document.getElementById('mEmail').value.trim(),
     mision: document.getElementById('mMision').value.trim(),
@@ -516,6 +549,8 @@ async function renderDetalle(){
     '<div class="back-link" onclick="setTab(\'misioneros\')">&larr; Volver a Misioneros</div>'+
     '<div class="card">'+
       '<div style="display:flex;justify-content:space-between;align-items:flex-start">'+
+        '<div style="display:flex;align-items:flex-start;gap:14px">'+
+        (m.foto_url? '<img src="'+esc(m.foto_url)+'" style="width:56px;height:56px;border-radius:50%;object-fit:cover;border:1px solid var(--border);flex:none">' : '')+
         '<div>'+
           '<div style="font-size:18px;font-weight:bold">'+esc(m.nombre)+'</div>'+
           '<div class="muted">Mision: '+esc(m.mision||'-')+' &middot; Padrino: '+esc(padrinoNombre(m.padrino_id))+'</div>'+
@@ -523,6 +558,7 @@ async function renderDetalle(){
           '<div class="muted">Cumpleanos: '+(m.fecha_nacimiento?fmtDate(m.fecha_nacimiento):'-')+
             (cumple? ' <span class="badge '+(cumple.dias===0?'activo':'pendiente')+'" style="margin-left:6px">'+(cumple.dias===0?'Hoy':'en '+cumple.dias+' dias')+'</span>' : '')+
           '</div>'+
+        '</div>'+
         '</div>'+
         '<div style="text-align:right">'+
           '<span class="badge '+m.estado+'">'+m.estado+'</span>'+
@@ -536,6 +572,7 @@ async function renderDetalle(){
         checkboxRow(m,'hoja_vida_lista','Esta estudiando','meta_estudio')+
         checkboxRow(m,'empleo_conseguido','Esta trabajando','meta_trabajo')+
         checkboxRow(m,'tiene_llamamiento','Tiene llamamiento','meta_llamamiento')+
+        checkboxRow(m,'tiene_recomendacion_templo','Tiene recomendacion para el templo','meta_recomendacion')+
       '</div>'+
     '</div>'+
     '<div class="tabs">'+

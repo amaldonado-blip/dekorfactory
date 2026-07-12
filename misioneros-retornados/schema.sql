@@ -28,6 +28,7 @@ create table misioneros (
   mision text,
   fecha_regreso date,
   fecha_nacimiento date,
+  foto_url text,
   barrio text,
   estaca text,
   padrino_id uuid references padrinos(id) on delete set null,
@@ -37,10 +38,12 @@ create table misioneros (
   hoja_vida_lista boolean not null default false,
   empleo_conseguido boolean not null default false,
   tiene_llamamiento boolean not null default false,
+  tiene_recomendacion_templo boolean not null default false,
   meta_instituto text,
   meta_estudio text,
   meta_trabajo text,
   meta_llamamiento text,
+  meta_recomendacion text,
   creado_en timestamptz not null default now(),
   actualizado_en timestamptz not null default now()
 );
